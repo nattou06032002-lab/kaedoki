@@ -1,0 +1,1013 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>替えどき暦</title>
+<style>
+/* VOICE everyday
+   IDEA 一人暮らしの部屋の「交換・掃除の時刻表」。生活のくせから周期を出し、カレンダーに繰り返し予定として1回で入れる
+   PICTURE カレンダーに入る予定の一覧(ピクトグラム・周期・次回)と、2週間の予報ボード
+   COLOUR 白地、墨、場所ごとの色、予報は青→赤、アクセント藍
+   TYPE 端末の日本語ゴシック(外部フォントなし)
+   LAYOUT 設定 → カレンダー登録(主役) → 予報 → 一覧 → 費用 → 気をつけたいこと → 品目の詳細 */
+:root{color-scheme:light;--bg:#fff;--ink:#14171a;--sub:#5b636b;--line:#e3e6ea;--card:#f6f7f9;--acc:#2446c7;--p0:#eef5fb;--p1:#9ccbf0;--p2:#f2c14e;--p3:#ef8a3c;--p4:#d93b2b;--ok:#1d9e5a;
+--ent:#8a6a3d;--liv:#23915a;--kit:#d9701a;--wash:#8a4fc4;--bath:#1784a8;--toi:#0f8c86;--bed:#3949ab;--move:#4b5d7a;--app:#23915a;--cus:#5b636b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI","Meiryo",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+/* 表紙 */
+.mincho{font-family:inherit}
+.hero{position:relative;background:#ffffff;border-bottom:1px solid #e3e6ea;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 47px,transparent 47px 48px),repeating-linear-gradient(0deg,transparent 0 47px,transparent 47px 48px);pointer-events:none}
+.hero-in{position:relative;display:grid;gap:22px;padding-block:32px 28px}
+@media(min-width:900px){.hero-in{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);align-items:center;padding-block:48px 40px}}
+.ttl{display:flex;align-items:flex-start;gap:16px;margin:0}
+.ttl .tx{display:block}
+.ttl small{display:block;font-size:clamp(17px,2vw,21px);color:#5b636b;letter-spacing:.12em;margin-bottom:4px}
+.ttl .big{display:block;font-size:clamp(46px,7vw,76px);line-height:1;letter-spacing:.04em;color:#1f2933}
+.seal{flex:none;width:clamp(46px,5.4vw,60px);height:clamp(46px,5.4vw,60px);border-radius:10px;background:#c0392b;color:#fff7ee;display:grid;place-items:center;font-size:clamp(28px,3.3vw,36px);transform:rotate(-6deg);margin-top:6px;box-shadow:inset 0 0 0 3px #c0392b,inset 0 0 0 5px rgba(255,247,238,.9)}
+.hero .lead{font-size:16px;color:#3d454d;margin-top:16px;max-width:34em}
+.flow{list-style:none;padding:0;margin:18px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.flow li{display:flex;align-items:center;gap:8px;background:#ffffff;border:1px solid #e3e6ea;border-radius:99px;padding:5px 14px 5px 5px;font-weight:700;font-size:14px}
+.flow span{width:24px;height:24px;border-radius:50%;background:#1f2933;color:#fff;display:grid;place-items:center;font-size:13px;flex:none}
+.koyomi{margin:0;background:#ffffff;border:1px solid #e3e6ea;border-radius:18px;padding:16px 16px 12px;box-shadow:0 14px 34px -22px rgba(0,0,0,0)}
+.koyomi figcaption{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px;padding-bottom:10px;border-bottom:1px solid #e3e6ea}
+.koyomi figcaption b{font-size:20px}
+.koyomi figcaption span{font-size:13px;color:var(--sub)}
+.agenda{list-style:none;margin:0;padding:0}
+.agenda li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:12px;align-items:center;padding:10px 0;border-bottom:1px dashed #e3e6ea}
+.agenda li:last-child{border-bottom:0}
+.agenda .dt{text-align:center;line-height:1}
+.agenda .dt b{display:block;font-size:30px}
+.agenda .dt span{display:block;font-size:12px;color:var(--sub);margin-top:4px;font-family:inherit}
+.agenda .dt.we b{color:#c0392b}
+.agenda .its{display:flex;flex-wrap:wrap;gap:6px}
+.agenda .it{display:inline-flex;align-items:center;gap:5px;font-size:14px;line-height:1.3;background:#fff;border:1px solid #e3e6ea;border-radius:10px;padding:4px 9px 4px 6px}
+.agenda .it .ico{width:18px;height:18px}
+.agenda .it.more{color:var(--sub);font-size:13px}
+.agenda li.wk{background:#f5f7f8;border-radius:10px;padding:8px 6px;border-bottom:0;margin-bottom:4px}
+.agenda .rel{font-size:12px;color:var(--sub);margin-left:2px;align-self:center}
+.knote{font-size:12px;color:var(--sub);margin:8px 0 0}
+.knote a{color:var(--acc)}
+h2 .num{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#1f2933;color:#fff;font-size:18px;margin-right:10px;vertical-align:2px}
+.more-h{padding-block:28px 0}
+.more-h h2{font-size:15px;color:var(--sub);font-weight:700;display:flex;align-items:center;gap:12px}
+.more-h h2::after{content:"";flex:1;border-top:1px solid var(--line)}
+section.sub h2{font-size:19px}
+details.fold{border:1px solid var(--line);border-radius:16px;background:#fff}
+details.fold>summary{cursor:pointer;padding:14px 16px;font-weight:900;font-size:17px;list-style:none;display:flex;justify-content:space-between;gap:10px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::after{content:"＋";color:var(--sub);font-weight:500}
+details.fold[open]>summary::after{content:"－"}
+details.fold>.in{padding:0 16px 16px}
+/* うちにあるもの */
+.own{border:1px solid var(--line);border-radius:16px;background:#fff;padding:4px 14px}
+.own .row{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
+.own .row:last-child{border-bottom:0}
+.own .al{display:flex;align-items:center;gap:8px;font-weight:900;font-size:14px;min-height:40px}
+.tg{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:4px 12px 4px 7px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:14px;font-family:inherit;color:var(--ink);cursor:pointer}
+.tg .ico{width:20px;height:20px}
+.tg[aria-pressed=false]{background:#f3f4f6;color:#8a929a;text-decoration:line-through}
+.tg[aria-pressed=false] .ico{opacity:.4}
+.tg.mob{font-weight:700}
+.tg.mob[aria-pressed=false]{text-decoration:none}
+@media(max-width:600px){.own .row{grid-template-columns:minmax(0,1fr);gap:4px}.own .al{min-height:0}}
+.addbox{margin-top:10px}
+.fine summary{cursor:pointer;font-size:13px;color:var(--sub);padding:4px 0}
+h1{font-weight:900;font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0}
+.lead{color:var(--sub);margin:8px 0 0;max-width:66ch}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tag{font-size:13px;padding:3px 10px;border-radius:99px;background:#fff4d6;border:1px solid #f0dc9c}
+.tag.b{background:#eef2ff;border-color:#cdd6fb}
+h2{font-size:21px;font-weight:800;margin:0 0 4px;letter-spacing:0}
+h3{font-size:17px;font-weight:900;margin:0;display:flex;align-items:center;gap:8px}
+.hint{font-size:13px;color:var(--sub);margin:0 0 12px}
+section{padding-block:16px}
+.ico{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tile{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;flex:none}
+.tile .ico{width:25px;height:25px}
+.tile.s{width:32px;height:32px;border-radius:9px}.tile.s .ico{width:20px;height:20px}
+button,.btn{font:inherit;font-size:15px;cursor:pointer;border-radius:10px;min-height:44px;padding:0 14px;border:1px solid var(--line);background:#fff;color:var(--ink);display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+button:hover,.btn:hover,.pill:hover{border-color:var(--ink)}
+button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,.pill:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pri{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:700}
+.big{min-height:52px;font-size:17px;padding:0 22px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.seg button{min-height:38px;font-size:14px;padding:0 12px}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.ctl label,.ctl .lb{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:700}
+.ctl output{font-weight:900;color:var(--acc);white-space:nowrap}
+input[type=range]{width:100%;height:36px;accent-color:var(--acc);margin:0}
+select,input[type=date],input[type=text],input[type=number]{font:inherit;font-size:16px;width:100%;min-height:44px;padding:6px 10px;border:1px solid #9aa3ab;border-radius:10px;background:#fff;color:var(--ink)}
+.src{font-size:12px;color:var(--sub);margin:0}
+.panel{border:1px solid var(--line);border-radius:16px;padding:16px;background:#fff}
+/* 設定 */
+.prof{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:14px;display:grid;gap:14px}
+@media(min-width:900px){.prof{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}}
+.sl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:4px 16px;align-content:start}
+.aff{display:flex;align-items:center;gap:3px;font-size:12px;color:var(--sub);margin:-2px 0 6px;flex-wrap:wrap}
+.aff .ico{width:16px;height:16px}
+.sf{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:6px;align-content:start}
+.sfv{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.sfv b{font-size:32px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.sfv span{font-size:14px;color:var(--sub)}
+.save{font-size:13px;margin:0;color:var(--sub)}
+.save b{color:var(--ink)}
+/* カレンダー */
+.cal{border:2px solid var(--ink);border-radius:18px;overflow:hidden;background:#fff}
+.calhead{display:grid;gap:14px;padding:16px;background:#f3f5ff;border-bottom:1px solid var(--line)}
+@media(min-width:900px){.calhead{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}}
+.steps{margin:0;padding-left:1.4em;font-size:14px;display:grid;gap:4px}
+.steps b{font-weight:900}
+.opts{display:grid;gap:8px;font-size:14px}
+.opts label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+.opts input[type=checkbox]{width:18px;height:18px;margin-top:3px;flex:none}
+.opts select{width:auto;min-height:36px;padding:2px 8px;font-size:15px}
+.plan{width:100%;border-collapse:collapse;font-size:14px}
+.plan th,.plan td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.plan th{font-size:12px;color:var(--sub);font-weight:700;background:#fff}
+.plan td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+.plan .nmc{display:flex;align-items:center;gap:8px;font-weight:700}
+.plan .k{font-size:12px;font-weight:500;color:var(--sub)}
+.plan tr.off td{color:var(--sub)}
+.calfoot{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:14px 16px;border-top:1px solid var(--line)}
+@media(max-width:640px){.plan thead{display:none}.plan tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 12px;border-bottom:1px solid var(--line)}.plan td{border:0;padding:0}.plan td.f{grid-column:1/-1;grid-row:2;padding-left:40px;color:var(--sub);font-size:13px}.plan td.n,.plan td.y{display:none}.mnx{display:inline}}
+/* 結果のまとめ */
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;margin-top:4px}
+.sum>div{border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:#fff}
+.sum b{display:block;font-size:24px;font-weight:900;line-height:1.15;font-variant-numeric:tabular-nums}
+.sum span{font-size:13px;color:var(--sub)}
+@media(max-width:600px){.sum{grid-template-columns:repeat(2,minmax(0,1fr))}.sum>div:last-child{grid-column:1/-1}.sum b{font-size:22px}}
+.warn{margin:0 16px 12px;padding:10px 12px;border:1px solid var(--p3);background:#fff4ea;border-radius:12px;font-size:13px}
+.warn b{display:block;margin-bottom:2px}
+/* カレンダー:タブと追加ボタン */
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tabs button{min-height:40px;font-size:14px;font-weight:700}
+.tabs button[aria-selected=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.plan td.ad{text-align:right;white-space:nowrap}
+.addb{min-height:38px;font-size:14px;font-weight:700;padding:0 12px;border-color:var(--acc);color:var(--acc)}
+.addb.done{border-color:#bfe3cf;color:#17703f;background:#f1faf5;font-weight:500}
+.addb.redo{border-color:var(--p3);color:#a35400;background:#fff4ea}
+.prog{font-size:14px;font-weight:700}
+.prog i{display:inline-block;width:120px;height:8px;border-radius:4px;background:#dde1e6;vertical-align:middle;margin-left:8px;overflow:hidden}
+.prog i b{display:block;height:100%;background:var(--ok)}
+.mnx{display:none}
+.glist{padding:14px 16px;border-top:1px solid var(--line)}
+.ptbl{border-top:1px solid var(--line)}
+.ptbl>summary{cursor:pointer;padding:12px 16px;font-weight:700;font-size:14px}
+.glist h3 small{font-size:13px;font-weight:500;color:var(--sub)}
+.gr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.gr:last-child{border-bottom:0}
+.gr .gi{display:flex;gap:3px;flex-wrap:wrap;margin-bottom:2px}
+.gr .gi .ico{width:20px;height:20px}
+.gr b{font-size:15px;line-height:1.35;display:block}
+.gr span{font-size:13px;color:var(--sub)}
+.mobt{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 6px}
+/* 予報ボード */
+.board{border:1px solid var(--line);border-radius:16px;padding:14px;background:#fff}
+.bscroll{overflow-x:auto}
+.bgrid{display:grid;grid-template-columns:minmax(150px,200px) repeat(14,minmax(32px,1fr));gap:3px;min-width:640px;font-size:13px}
+.bh{text-align:center;color:var(--sub);line-height:1.2;padding-bottom:4px}
+.bh b{display:block;color:var(--ink);font-size:14px}
+.bh.we b{color:var(--p4)}
+.bh.td{background:#eef2ff;border-radius:6px}
+.bn{display:flex;align-items:center;gap:6px;font-weight:700;font-size:13px;line-height:1.2;padding-right:4px}
+.bn .ico{width:20px;height:20px}
+.bc{height:34px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;font-variant-numeric:tabular-nums}
+.bc.peak{outline:2.5px solid var(--ink);outline-offset:-2.5px}
+.legend{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--sub);margin-top:10px}
+.legend i{display:inline-block;width:24px;height:12px;border-radius:3px}
+/* 場所×頻度 */
+.ov{display:grid;grid-template-columns:minmax(120px,160px) repeat(5,minmax(0,1fr));border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fff}
+.ov>div{padding:10px;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}
+.ov .oh{background:var(--card);font-size:13px;font-weight:700;text-align:center}
+.ov .oh small{display:block;font-weight:500;color:var(--sub)}
+.ov .oa{display:flex;align-items:center;gap:8px;font-weight:900;font-size:15px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{min-height:36px!important;display:inline-flex;align-items:center;gap:5px;font-size:13px;line-height:1.25;padding:4px 8px 4px 5px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer;font-family:inherit;color:var(--ink);text-align:left;min-height:32px}
+.pill .ico{width:18px;height:18px}
+.ovm{display:none}
+@media(max-width:700px){.ov{display:none}.ovm{display:grid;gap:10px}.ovm .blk{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:#fff}.ovm .row{display:grid;grid-template-columns:4.5em minmax(0,1fr);gap:8px;align-items:start;padding-top:8px;font-size:13px}.ovm .row>span{color:var(--sub);padding-top:6px}}
+/* 費用 */
+.two{display:grid;gap:16px}
+@media(min-width:900px){.two{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
+.cost{display:flex;align-items:baseline;gap:8px;margin:2px 0 4px;flex-wrap:wrap}
+.cost b{font-size:40px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.bars{display:grid;gap:8px;margin-top:10px}
+small.d{display:block;font-size:11px;color:var(--sub);font-weight:500}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th,.tbl td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+.tbl .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* 気をつけたいこと */
+.care{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.care .panel{display:grid;gap:6px;align-content:start}
+.care p{margin:0;font-size:14px}
+/* 品目カード */
+.items{display:grid;gap:22px}
+@media(min-width:980px){.items{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);align-items:start}.side{position:sticky;top:14px;display:grid;gap:16px}}
+.side{display:grid;gap:16px}
+.area{margin-bottom:20px}
+.area h3{margin-bottom:10px}
+.area h3 small{font-size:13px;font-weight:500;color:var(--sub)}
+.cards{display:grid;gap:8px}
+@media(min-width:900px){.cards{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+.card{border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden;scroll-margin-top:16px}
+.card.flash{animation:fl 1.2s}
+@keyframes fl{0%{box-shadow:0 0 0 4px var(--acc)}100%{box-shadow:0 0 0 0 transparent}}
+.card summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 14px}
+.card summary::-webkit-details-marker{display:none}
+.nm{font-weight:900;font-size:16px;line-height:1.3}
+.kind{font-size:12px;font-weight:500;border-radius:99px;padding:0 7px;margin-left:6px;vertical-align:1px;border:1px solid var(--line);background:#fff;color:var(--sub)}
+.est{font-size:13px;color:var(--sub)}
+.est b{color:var(--ink)}
+.nx{text-align:right;white-space:nowrap;font-size:13px;color:var(--sub)}
+.nx b{display:block;font-size:17px;color:var(--ink);font-weight:900}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.chip{font-size:12px;padding:1px 8px;border-radius:99px;background:#fff;border:1px solid var(--line);color:var(--sub)}
+.chip.k{border-color:#cdd6fb;color:var(--acc)}
+.chip.w{border-color:#f0dc9c;color:#8a6200;background:#fffaf0}
+.chip.h{border-color:#bfe3cf;color:#17703f;background:#f1faf5}
+.chip.r{border-color:#f3c9c4;color:#a1281b;background:#fff5f4}
+.inner{padding:4px 14px 16px;display:grid;gap:14px;background:#fff;border-top:1px solid var(--line)}
+@media(min-width:720px){.inner{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.col{display:grid;gap:12px;align-content:start}
+.pk{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,4.5em) auto;gap:6px;align-items:center;font-size:14px;margin-top:4px}
+.fig{position:relative;height:130px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.calc{font-size:13px;line-height:1.75;color:#30363c;background:var(--card);border-radius:10px;padding:10px 12px;margin:0}
+.calc b{color:var(--ink)}
+.rec{border:1px dashed var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:8px}
+.rec p{margin:0;font-size:13px}
+.rec .row{display:flex;flex-wrap:wrap;gap:6px}
+.rec button{min-height:38px;font-size:14px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.own{display:grid;gap:10px}
+.own fieldset{border:0;padding:0;margin:0}
+.own legend{font-weight:900;font-size:14px;display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.own legend .ico{width:18px;height:18px}
+.ck{display:flex;flex-wrap:wrap;gap:6px}
+.ck label{display:inline-flex;align-items:center;gap:6px;font-size:13px;border:1px solid var(--line);border-radius:99px;padding:4px 10px;cursor:pointer}
+.ck input{width:16px;height:16px;margin:0}
+.add label{display:block;font-size:14px;font-weight:700;margin:10px 0 4px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:#fff;padding:10px 14px;border-radius:12px;display:flex;gap:12px;align-items:center;max-width:calc(100% - 32px);z-index:9}
+.toast button{min-height:36px;background:transparent;color:#fff;border-color:#fff}
+.method{font-size:14px;color:#30363c;padding-left:1.3em;margin:8px 0}
+.method li{margin-bottom:6px}
+footer{padding-block:20px 44px;font-size:12px;color:var(--sub);border-top:1px solid var(--line);margin-top:24px}
+@media(max-width:600px){.card summary{grid-template-columns:auto minmax(0,1fr)}.nx{grid-column:2;text-align:left}.nx b{display:inline;font-size:15px;margin-right:6px}}
+@media(prefers-reduced-motion:reduce){.card.flash{animation:none}}
+/* ===== 道具の画面としての見た目 ===== */
+:root{--ver:#b5382a;--inkd:#1f2933}
+body{background:#fff}
+.topbar{border-bottom:1px solid var(--line);background:#fff}
+.barin{display:flex;align-items:center;gap:10px;padding-block:12px}
+.topbar h1{white-space:nowrap;flex:none;font-size:23px;line-height:1;margin:0;letter-spacing:.06em;color:var(--inkd)}
+.topbar .seal{width:30px;height:30px;border-radius:6px;font-size:19px;margin:0;transform:rotate(-6deg);box-shadow:inset 0 0 0 2px var(--ver),inset 0 0 0 3px rgba(255,247,238,.9);background:var(--ver)}
+.topbar .seal{flex:none}
+.topbar .tagline{font-size:12px;color:var(--sub);margin-left:4px;padding-left:12px;border-left:1px solid var(--line)}
+.app{display:grid;gap:26px;padding-block:20px 8px}
+@media(min-width:980px){.app{grid-template-columns:350px minmax(0,1fr);align-items:start}.next{position:sticky;top:16px}}
+.next .koyomi{background:#fff;border:1px solid var(--line);box-shadow:none;border-radius:14px;padding:14px 16px 10px}
+.next figcaption{border-bottom:1px solid var(--line)}
+.kstat{display:flex;gap:18px;margin:8px 0 2px}
+.kstat div{font-size:12px;color:var(--sub)}
+.kstat b{font-size:26px;color:var(--inkd);margin-right:3px;font-weight:400}
+.agenda li{grid-template-columns:52px minmax(0,1fr);border-bottom:1px solid #eef0f2}
+.agenda .dt b{font-size:28px}
+.agenda .dt.sun b{color:var(--ver)}
+.agenda .dt.sat b{color:#2d5fb3}
+.agenda .it{background:#fff;border-color:var(--line)}
+.knote{display:flex;gap:8px;align-items:center}
+.knote a{color:var(--ver);text-decoration:none;font-weight:700}
+section.st{padding-block:0 26px}
+section.st h2{display:flex;align-items:baseline;gap:10px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--inkd)}
+section.st h2 .kn{font-size:28px;color:var(--ver);line-height:1}
+h2 .num{display:none}
+.prof{background:#fff;border:0;padding:0;gap:16px}
+.sl{gap:2px 18px}
+.ctl label{font-weight:700}
+.ctl output{color:var(--inkd)}
+input[type=range]{accent-color:var(--ver)}
+.aff{margin:-4px 0 8px}
+.sf{border:1px solid var(--line);border-radius:12px;gap:10px}
+.seg button[aria-pressed=true]{background:var(--inkd);border-color:var(--inkd)}
+.tabs button[aria-selected=true]{background:var(--inkd);border-color:var(--inkd)}
+.own{border:0;padding:0}
+.own .row{grid-template-columns:7em minmax(0,1fr);border-bottom:1px solid #eef0f2}
+.tg{border-radius:9px}
+.cal{border:1px solid var(--line);border-radius:14px}
+.calhead{background:#f5f7f8}
+.addb{border-color:var(--ver);color:var(--ver)}
+.flowline{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px;font-weight:700}
+.flowline span{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 10px}
+.flowline i{font-style:normal;color:var(--sub)}
+.pri{background:var(--inkd);border-color:var(--inkd)}
+.more2{padding-block:10px 0}
+.more2>h2{font-size:15px;color:var(--sub);display:flex;align-items:center;gap:12px;margin:0 0 6px}
+.more2>h2::after{content:"";flex:1;border-top:1px solid var(--line)}
+section.sub{padding-block:12px}
+section.sub h2{font-size:20px}
+footer{font-size:11px}
+@media(max-width:600px){.topbar .tagline{display:none}.own .row{grid-template-columns:minmax(0,1fr)}}
+/* ===== v12: 白地・はっきりした操作部品 ===== */
+:root{--acc:#0e7468;--accl:#e3f2ef;--barc:#1f2933}
+.topbar{background:var(--barc);border:0}
+.barin{padding-block:12px}
+.topbar h1{color:#fff;font-weight:800;font-size:20px;letter-spacing:.03em}
+.topbar .tagline{color:#b8c2cc;border-left-color:#3d4a57}
+.logo{flex:none;width:30px;height:30px;border-radius:8px;background:#fff;color:var(--barc);display:grid;place-items:center}
+.logo .ico{width:20px;height:20px;stroke-width:2.2}
+section.st h2{border-bottom:2px solid var(--barc);font-size:20px}
+section.st h2 .kn{color:#fff;background:var(--barc);font-size:15px;font-weight:800;width:26px;height:26px;border-radius:7px;display:inline-grid;place-items:center;line-height:1}
+.next .koyomi,.koyomi{background:#fff;border:1px solid var(--line)}
+.next figcaption b{font-size:17px;font-weight:800}
+.kstat b{font-weight:800;font-size:24px}
+.agenda .dt b{font-weight:800;font-size:24px}
+.agenda .dt.sat b{color:#2563c9}
+.agenda .dt.sun b{color:#c43d2f}
+.agenda .its{gap:4px 14px}
+.agenda .it{background:none;border:0;padding:2px 0;border-radius:0}
+.agenda .it.more{color:var(--sub)}
+.agenda li.wk{background:#f3f5f7}
+.knote a{color:var(--acc)}
+.calhead{background:#f5f7f8}
+/* 表示だけ:枠なし */
+.pl{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.pl b{font-size:14px}
+.pl .aff{display:flex;gap:3px;margin:0}
+.pl .aff .ico{width:16px;height:16px}
+.pc{padding:8px 0}
+.sl{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:0 14px}
+@media(max-width:600px){.stp button{width:42px}.stp output{font-size:15px}}
+/* 操作:色の枠・印つき */
+.stp{display:flex;align-items:stretch;border:1.5px solid var(--acc);border-radius:12px;overflow:hidden;background:#fff}
+.stp button{width:48px;min-height:44px;border:0;border-radius:0;background:var(--accl);color:var(--acc);font-size:22px;font-weight:800;justify-content:center;padding:0}
+.stp button:hover{background:#cfe9e4}
+.stp button:disabled{color:#a9b4b2;background:#f1f4f4;cursor:default}
+.stp output{flex:1;display:grid;place-items:center;font-weight:800;font-size:16px;color:var(--ink)}
+.seg,.tabs{display:inline-flex;flex-wrap:wrap;background:#e9edf0;border-radius:12px;padding:3px;gap:3px}
+.seg button,.tabs button{border:0;background:transparent;min-height:38px;border-radius:9px;font-weight:700;color:#4b5563;padding:0 14px}
+.seg button[aria-pressed=true],.tabs button[aria-selected=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.sf{background:#fff}
+.own .row{display:block;padding:10px 0}
+.own .al{font-size:12px;color:var(--sub);font-weight:700;min-height:0;margin-bottom:6px;gap:5px}
+.own .al .tile{background:none!important;width:auto;height:auto}
+.own .al .tile .ico{width:15px;height:15px}
+.tg{border:1.5px solid var(--acc);background:#fff;color:var(--ink);padding:4px 12px 4px 8px;text-decoration:none}
+.tg::before{content:"";flex:none;width:18px;height:18px;border-radius:50%;background:var(--acc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/12px no-repeat}
+.tg[aria-pressed=false]{border-color:#d3d9de;color:#8a939c;background:#fff;text-decoration:none}
+.tg[aria-pressed=false]::before{background:#fff;box-shadow:inset 0 0 0 1.5px #b9c1c8}
+.tg[aria-pressed=false] .ico{opacity:.45}
+.pill::after{content:"›";color:var(--sub);margin-left:2px}
+.addb{background:var(--acc);color:#fff;border-color:var(--acc)}
+.addb.done{background:#fff;color:#17703f;border-color:#bfe3cf}
+.addb.redo{background:#fff;color:#a35400;border-color:var(--p3)}
+.pri{background:var(--acc);border-color:var(--acc)}
+input[type=range]{accent-color:var(--acc)}
+select{border:1.5px solid var(--acc)}
+.opts input[type=checkbox]{accent-color:var(--acc)}
+details.fine>summary{color:var(--acc);font-weight:700}
+.find{font-size:14px;margin:6px 0 10px}
+.find b{color:var(--acc)}
+.cbars{display:grid;gap:9px}
+.cb{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:2px 8px;align-items:center;font-size:14px}
+.cb .ico{width:18px;height:18px}
+.cb .nm2 small{display:block;font-size:11px;color:var(--sub);font-weight:500}
+.cb .tr{grid-column:2/-1;height:10px;background:#eef1f3;border-radius:5px;overflow:hidden}
+.cb .tr i{display:block;height:100%;border-radius:5px;background:#b9c6c4}
+.cb.top .tr i{background:var(--acc)}
+.cb.top .nm2{font-weight:800}
+.cb .v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}
+.cb .v small{color:var(--sub);font-weight:500;margin-left:6px}
+.stock{list-style:none;margin:0;padding:0}
+.stock li{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.stock li:last-child{border-bottom:0}
+.stock .ico{width:18px;height:18px}
+.stock .q{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.stock .q b{font-size:17px}
+.stock .q small{display:block;font-size:11px;color:var(--sub)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-toothbrush" viewBox="0 0 24 24"><path d="M3.5 20.5 12 12"/><path d="M11 9.5l3.5 3.5 6-6-3.5-3.5z"/><path d="M14 6.5l1.2 1.2M16 4.5l1.2 1.2M12.5 8.5l1.2 1.2"/></symbol>
+<symbol id="i-razor" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="4" rx="1"/><path d="M6 6h12"/><path d="M12 8v13"/><path d="M10.5 15h3"/></symbol>
+<symbol id="i-pitcher" viewBox="0 0 24 24"><path d="M5 4h11l-1.5 16h-8z"/><path d="M15.7 7H18a2 2 0 0 1 0 6h-2.8"/><path d="M10.5 10.5c-1.2 1.6-1.6 2.4-1.6 3a1.6 1.6 0 0 0 3.2 0c0-.6-.4-1.4-1.6-3z"/></symbol>
+<symbol id="i-sponge" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="10" rx="2.5"/><path d="M3 13.5h18"/><circle cx="7" cy="5.5" r="1.6"/><circle cx="12" cy="4" r="1"/><circle cx="16.5" cy="6" r="1.3"/></symbol>
+<symbol id="i-kdrain" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 3.5v4.5M12 16v4.5M3.5 12H8M16 12h4.5"/></symbol>
+<symbol id="i-hood" viewBox="0 0 24 24"><path d="M9.5 3h5v6"/><path d="M9.5 9V3"/><path d="M3 16l6.5-7h5L21 16z"/><path d="M6 19h12"/></symbol>
+<symbol id="i-fridge" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M6 10h12"/><path d="M9 5.5v2M9 13v3.5"/></symbol>
+<symbol id="i-toilet" viewBox="0 0 24 24"><rect x="5" y="2.5" width="6" height="8.5" rx="1"/><path d="M3.5 11h17c0 4-3 6.5-6.5 6.5l.8 4H8l.8-4C5.8 17.5 3.5 15 3.5 11z"/></symbol>
+<symbol id="i-bdrain" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M8.5 13h7M12 9.5v7"/><path d="M14 2.5c1.5 1-1 2 .5 3.2"/><path d="M17 3c1.2 1-1 1.8.4 3"/></symbol>
+<symbol id="i-smoke" viewBox="0 0 24 24"><rect x="8" y="11" width="8" height="10.5" rx="1.5"/><path d="M10 11V9h4v2"/><path d="M12 7c-1.6-1 .4-2.4-.8-4.5"/><path d="M15.5 7.5c1-1.4 3-.6 3-2.8"/><path d="M8.5 7.5c-1-1.4-3-.6-3-2.8"/></symbol>
+<symbol id="i-towel" viewBox="0 0 24 24"><path d="M3 4.5h18"/><path d="M6 4.5v15h12v-15"/><path d="M6 15h12"/><path d="M9 4.5v15"/></symbol>
+<symbol id="i-sheet" viewBox="0 0 24 24"><path d="M2.5 19V7"/><path d="M2.5 15h19v4"/><rect x="4.5" y="10.5" width="5" height="4.5" rx="1.5"/><path d="M9.5 15v-3.5h9.5a2.5 2.5 0 0 1 2.5 2.5v1"/></symbol>
+<symbol id="i-pillow" viewBox="0 0 24 24"><path d="M3.5 8c0-2 2-2.5 8.5-2.5s8.5.5 8.5 2.5v8c0 2-2 2.5-8.5 2.5S3.5 18 3.5 16z"/><path d="M8 9.5c2 .8 6 .8 8 0"/></symbol>
+<symbol id="i-mattress" viewBox="0 0 24 24"><rect x="3" y="9.5" width="18" height="6" rx="1.5"/><path d="M7 6.5a6.5 6.5 0 0 1 10 0"/><path d="M17.3 3.6v3h-3"/><path d="M17 18.5a6.5 6.5 0 0 1-10 0"/><path d="M6.7 21.4v-3h3"/></symbol>
+<symbol id="i-aircon" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="8.5" rx="2"/><path d="M5 9.5h14"/><path d="M7.5 15.5l-1 3M12 15.5v3.5M16.5 15.5l1 3"/></symbol>
+<symbol id="i-washer" viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M4 7h16"/><circle cx="12" cy="14" r="4.5"/><path d="M9.5 14.5c1.2-.9 2.4.9 3.6 0s1.4-.4 1.6-.1"/></symbol>
+<symbol id="i-alarm" viewBox="0 0 24 24"><path d="M3 5h18"/><path d="M5 5c0 4 3 7 7 7s7-3 7-7"/><circle cx="12" cy="8" r="1"/><path d="M8 16.5a6 6 0 0 0 8 0M6 19.5a9.5 9.5 0 0 0 12 0"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.5 5.3 5.8.7-4.3 4 1.1 5.8L12 16.5l-5.1 2.8 1.1-5.8-4.3-4 5.8-.7z"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14.5h3M13 14.5h3M8 17.5h3"/></symbol>
+<symbol id="a-kit" viewBox="0 0 24 24"><path d="M3 10.5h13v4.5a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/><path d="M16 12h5"/><path d="M7 7.5c0-1.2 1.2-1.2 1.2-2.5M11 7.5c0-1.2 1.2-1.2 1.2-2.5"/></symbol>
+<symbol id="a-bath" viewBox="0 0 24 24"><path d="M3 12h18v2.5a4.5 4.5 0 0 1-4.5 4.5h-9A4.5 4.5 0 0 1 3 14.5z"/><path d="M6 12V6.5a2.5 2.5 0 0 1 5 0"/><path d="M7 19l-1 2M17 19l1 2"/></symbol>
+<symbol id="a-wash" viewBox="0 0 24 24"><ellipse cx="12" cy="8" rx="5" ry="5.5"/><path d="M3.5 16.5h17l-2 4.5h-13z"/><path d="M12 13.5v3"/></symbol>
+<symbol id="a-bed" viewBox="0 0 24 24"><path d="M2.5 19V7"/><path d="M2.5 15h19v4"/><rect x="4.5" y="10.5" width="5" height="4.5" rx="1.5"/><path d="M9.5 15v-3.5h9.5a2.5 2.5 0 0 1 2.5 2.5v1"/></symbol>
+<symbol id="a-app" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5"/><path d="M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/></symbol>
+<symbol id="i-dehum" viewBox="0 0 24 24"><rect x="5" y="6.5" width="14" height="14.5" rx="2"/><path d="M5 13h14"/><path d="M8 3.5h8v3H8z"/><path d="M12 15.3c-1 1.3-1.3 2-1.3 2.4a1.3 1.3 0 0 0 2.6 0c0-.4-.3-1.1-1.3-2.4z"/></symbol>
+<symbol id="i-broom" viewBox="0 0 24 24"><path d="M15 2.5l-4 9.5"/><path d="M7.5 12h7l3 9.5h-13z"/><path d="M8.5 16.5l-1 5M11 16.5v5M13.5 16.5l1 5"/></symbol>
+<symbol id="i-curtain" viewBox="0 0 24 24"><path d="M2.5 3.5h19"/><path d="M5 3.5c0 6 1 11.5 4.5 17H5z"/><path d="M19 3.5c0 6-1 11.5-4.5 17H19z"/></symbol>
+<symbol id="i-stove" viewBox="0 0 24 24"><rect x="3" y="13" width="18" height="7.5" rx="1.5"/><circle cx="8" cy="8.5" r="3"/><circle cx="16" cy="8.5" r="3"/><path d="M6.5 17h3M14.5 17h3"/></symbol>
+<symbol id="i-basin" viewBox="0 0 24 24"><path d="M3 10.5h18c0 5-4 8.5-9 8.5s-9-3.5-9-8.5z"/><circle cx="12" cy="14" r="1.3"/><path d="M12 10.5V5h3.5"/></symbol>
+<symbol id="i-pump" viewBox="0 0 24 24"><path d="M8.5 21h6"/><rect x="9.5" y="9" width="4" height="12"/><path d="M11.5 9V4"/><path d="M8 4h7"/><path d="M13.5 17.5c3.5 0 6-1.5 6-5"/></symbol>
+<symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.5 3.5a5 5 0 0 0-4.8 6.6L3.8 16a2.1 2.1 0 0 0 3 3l5.9-5.9a5 5 0 0 0 6.6-4.8l-2.8 2.8-2.9-.6-.6-2.9z"/></symbol>
+<symbol id="i-oil" viewBox="0 0 24 24"><path d="M3.5 11h9.5l3 3v6.5H3.5z"/><path d="M13 11l7-3.5"/><path d="M7.5 11V8.5h3"/><path d="M20 11.5c-.8 1.1-1.1 1.7-1.1 2.1a1.1 1.1 0 0 0 2.2 0c0-.4-.3-1-1.1-2.1z"/></symbol>
+<symbol id="i-tire" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 3.5v2.5M12 18v2.5M3.5 12H6M18 12h2.5"/></symbol>
+<symbol id="i-wiper" viewBox="0 0 24 24"><path d="M2.5 18.5a13 13 0 0 1 19 0"/><path d="M12 18.5 6 7.5"/><path d="M4.5 9.5l3-2"/></symbol>
+<symbol id="i-bike" viewBox="0 0 24 24"><circle cx="5.5" cy="16" r="3.8"/><circle cx="18.5" cy="16" r="3.8"/><path d="M5.5 16l4-7.5h6l3 7.5"/><path d="M9.5 8.5l3.5 7.5H5.5"/><path d="M14 5.5h3"/></symbol>
+<symbol id="a-ent" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="18" rx="1"/><circle cx="15" cy="12" r="1"/><path d="M3 21h18"/></symbol>
+<symbol id="a-liv" viewBox="0 0 24 24"><path d="M4.5 11V8a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v3"/><path d="M2.5 12.5a1.5 1.5 0 0 1 3 0V15h13v-2.5a1.5 1.5 0 0 1 3 0V18h-19z"/><path d="M5 18v2.5M19 18v2.5"/></symbol>
+<symbol id="a-toi" viewBox="0 0 24 24"><rect x="5" y="2.5" width="6" height="8.5" rx="1"/><path d="M3.5 11h17c0 4-3 6.5-6.5 6.5l.8 4H8l.8-4C5.8 17.5 3.5 15 3.5 11z"/></symbol>
+<symbol id="a-move" viewBox="0 0 24 24"><path d="M5 11l2-5h10l2 5"/><rect x="3" y="11" width="18" height="6" rx="1.5"/><circle cx="7.5" cy="19" r="1.6"/><circle cx="16.5" cy="19" r="1.6"/></symbol>
+<symbol id="a-cus" viewBox="0 0 24 24"><path d="M12 3.5l2.5 5.3 5.8.7-4.3 4 1.1 5.8L12 16.5l-5.1 2.8 1.1-5.8-4.3-4 5.8-.7z"/></symbol>
+</svg>
+
+<header class="topbar"><div class="wrap barin"><span class="logo" aria-hidden="true"><svg class="ico"><use href="#i-cal"/></svg></span><h1>替えどき暦</h1><span class="tagline">ひとり暮らしの掃除と買い替えの予定</span></div></header>
+
+<main class="wrap app">
+  <aside class="next">
+    <figure class="koyomi" aria-label="これからの予定">
+      <figcaption><b class="mincho">これからの予定</b></figcaption>
+      <div class="kstat mincho" id="k-sum"></div>
+      <ol class="agenda" id="koyomi"></ol>
+      <p class="knote" id="k-note"></p>
+    </figure>
+  </aside>
+
+  <div>
+    <section class="st" aria-labelledby="h-prof">
+      <h2 id="h-prof"><span class="kn">1</span>暮らしの回数</h2>
+      <div class="prof">
+        <div class="sl" id="prof"></div>
+        <div class="sf">
+          <div class="seg" id="basis-seg" style="margin:0"><button type="button" data-b="real">実際の暮らし</button><button type="button" data-b="ideal">推奨どおり</button></div>
+          <p hidden id="basis-t"></p>
+          <div class="seg" id="sf-seg" style="margin:0"><button type="button" data-v="0.8">節約</button><button type="button" data-v="1">標準</button><button type="button" data-v="1.25">安心</button></div>
+          <p class="save"><span id="sf-t"></span> <span id="sf-save"></span></p>
+          <details class="fine"><summary>細かく <b id="sf-b"></b><output id="sf-o" hidden></output></summary><input type="range" id="sf" min="0.7" max="1.5" step="0.05" aria-label="安全率"><p class="src">間隔 = 予報 ÷ 安全率(衛生系は最大18%まで延長)</p></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="st" aria-labelledby="h-own">
+      <h2 id="h-own"><span class="kn">2</span>うちにあるもの</h2>
+      <div class="own" id="own"></div>
+      <details class="fine"><summary>+ 品目を追加</summary>
+        <form class="add" id="addform">
+          <label for="a-name">名前</label><input type="text" id="a-name" maxlength="20" placeholder="例:シャワーヘッドのフィルター">
+          <label for="a-area">場所</label><select id="a-area"></select>
+          <label for="a-b">何回使ったら替える・掃除するか</label><input type="number" id="a-b" min="1" value="30">
+          <label for="a-cap">回数に関係なく行う日数(空欄可)</label><input type="number" id="a-cap" min="1" placeholder="例:90">
+          <div class="acts" style="margin-top:14px"><button class="pri" type="submit">追加する</button><button type="button" id="reset">最初の状態に戻す</button></div>
+        </form>
+      </details>
+    </section>
+
+    <section class="st" aria-labelledby="h-cal">
+      <h2 id="h-cal"><span class="kn">3</span>カレンダーに入れる</h2>
+      <div class="cal">
+        <div class="calhead">
+          <div>
+            <div class="tabs" role="tablist"><button type="button" role="tab" aria-controls="pane-phone" data-tab="phone">スマホ</button><button type="button" role="tab" aria-controls="pane-pc" data-tab="pc">パソコン</button></div>
+            <div data-pane="phone" id="pane-phone" role="tabpanel"><div class="flowline"><span>追加</span><i>→</i><span>Googleカレンダーで保存</span><i>→</i><span>戻る</span></div></div>
+            <div data-pane="pc" id="pane-pc" role="tabpanel"><ol class="steps">
+              <li>Googleカレンダーで新しいカレンダー「交換・掃除」を作る</li>
+              <li><b>.ics を保存</b></li>
+              <li><b>設定 → インポート</b> で「交換・掃除」に読み込む</li>
+            </ol></div>
+          </div>
+          <div class="opts">
+            <label>曜日をそろえる <select id="o-wd"><option value="">そろえない</option><option value="6">土曜</option><option value="0">日曜</option><option value="1">月曜</option><option value="2">火曜</option><option value="3">水曜</option><option value="4">木曜</option><option value="5">金曜</option></select></label>
+            <label><input type="checkbox" id="o-merge">日が近い予定は1件にまとめる</label>
+            <label><input type="checkbox" id="o-review">半年ごとの見直しも入れる</label>
+            <label><input type="checkbox" id="o-follow">記録なしは予定どおりやった扱い</label>
+            <label><input type="checkbox" id="o-alarm">.ics に前日21時の通知</label>
+          </div>
+        </div>
+        <div class="warn" id="stale" hidden></div>
+        <div class="glist"><h3>予定 <small id="gcount"></small></h3><div id="glist"></div></div>
+        <details class="ptbl" id="ptbl"><summary>品目ごとの間隔(<span id="pcount"></span>)</summary><div class="bscroll"><table class="plan"><thead><tr><th>品目</th><th>くり返し</th><th>次回</th><th class="y">年</th></tr></thead><tbody id="plan"></tbody></table></div></details>
+        <div class="calfoot"><span class="prog" id="prog"></span><button type="button" class="pri big" id="ics"><svg class="ico"><use href="#i-cal"/></svg>.ics を保存(<span id="ics-n">0</span>件)</button><button type="button" id="today-all">全部を今日から</button><span class="src" id="ics-note" hidden></span></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="wrap more2"><h2>くわしく</h2></div>
+
+<section class="wrap sub" aria-labelledby="h-ov">
+  <h2 id="h-ov">場所ごとの間隔</h2>
+  <div class="ov" id="ov"></div>
+  <div class="ovm" id="ovm"></div>
+</section>
+
+<section class="wrap sub" aria-labelledby="h-cost">
+  <h2 id="h-cost">出費の目安</h2>
+  <div class="two">
+    <div class="panel">
+      <div class="cost"><b id="monthly">0</b><span>円 / 月</span><span class="src" id="yearly"></span></div>
+      <p class="find" id="cost-find"></p>
+      <div class="cbars" id="costbars"></div>
+    </div>
+    <div class="panel">
+      <h3>おすすめの買い置き(半年分)</h3>
+      <p class="src" style="margin:2px 0 8px">9割の確率で半年もつ数</p>
+      <ul class="stock" id="stock"></ul>
+      <p class="find" id="stock-sum"></p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap sub" aria-labelledby="h-items">
+  <h2 id="h-items">品目ごとの設定</h2>
+  <div id="areas"></div>
+</section>
+
+<section class="wrap sub" aria-label="予報と計算のしくみ">
+  <details class="fold"><summary>2週間の予報(確率)</summary><div class="in">
+    <p class="hint">その日までに時期を迎える確率(黒枠は50%超)</p>
+    <div class="board"><div class="bscroll"><div class="bgrid" id="board"></div></div>
+      <div class="legend"><span>確率</span><i style="background:var(--p0);border:1px solid var(--line)"></i>〜10%<i style="background:var(--p1)"></i>〜30%<i style="background:var(--p2)"></i>〜50%<i style="background:var(--p3)"></i>〜80%<i style="background:var(--p4)"></i>80%〜<span id="b-rest"></span></div>
+    </div>
+  </div></details>
+  <details class="fold" style="margin-top:12px"><summary>計算のしくみと出典</summary><div class="in">
+    <ol class="method">
+      <li><b>使う頻度。</b>暮らしの回数(自炊・洗濯・入浴・家で寝る日数・在宅・歯みがき)から、品目ごとの1日あたりの使用量を出します。浄水は「ポットに水を足す回数 × ろ過水容量」から計算します。</li>
+      <li><b>基準は「実際の暮らし」。</b>推奨値は理想的な状態を前提にした値で、過ぎたら害が出る境目ではありません。既定では、アンケートや国の実態調査で多い頻度を使います。トイレ・排水口・コンロなど家族で使うものの調査値は、平均世帯人数2.21人(2020年国勢調査)で一人分に換算します。各品目に根拠の種類(研究・行政・実態調査・メーカー・売る側の目安・仮定)を表示します。</li>
+      <li><b>寿命は2本立て。</b>「使った量で減る寿命」と「使わなくても来る上限」の、早いほうを時期とします。</li>
+      <li><b>ばらつき。</b>使う回数をポアソン過程(n回目までの日数はガンマ分布)、目安の個体差を対数正規分布として、2000回シミュレーションします。</li>
+      <li><b>くり返しの間隔。</b>シミュレーションの平均を間隔にします(長く続けたときの平均回数が合う。再生理論)。6日以内は「◯日ごと」、月の倍数に近いものは「毎月・◯か月ごと」、それ以外の半年以内は週単位に丸めます。毎月・毎年の予定は28日以前に始めます。</li>
+      <li><b>安全率。</b>間隔 = 予報 ÷ 安全率。衛生系は節約側でも0.85より下げません(仮の値)。</li>
+      <li><b>やった記録で補正(任意)。</b>記録した状態と予報のずれから、個人補正の係数を求めます(ベイズ更新)。</li>
+    </ol>
+    <p class="src" id="srcs"></p>
+  </div></details>
+</section>
+<footer class="wrap">外部と通信しません。入力はこのブラウザの中だけに保存されます。間隔は目安です(根拠は各品目に表示)。</footer>
+<div class="toast" id="toast" hidden><span id="tmsg"></span><button type="button" id="undo">元に戻す</button></div>
+
+<script>
+{
+const KEY='swapForecastV8';
+const N=2000;
+const AREAS=[['ent','玄関'],['liv','リビング'],['kit','キッチン'],['wash','洗面所'],['bath','風呂'],['toi','トイレ'],['bed','寝室'],['move','移動(追加枠)'],['cus','その他']];
+const PROF=[
+  {k:'cook',l:'自炊',u:'回/週',min:0,max:21,step:1,d:7,aff:['sponge','kdrain','stove','hood']},
+  {k:'laundry',l:'洗濯',u:'回/週',min:1,max:7,step:1,d:3,aff:['towel']},
+  {k:'bath',l:'入浴',u:'回/週',min:1,max:14,step:1,d:7,aff:['bdrain']},
+  {k:'nights',l:'家で寝る',u:'日/週',min:1,max:7,step:1,d:6,aff:['sheet','pillow','toilet']},
+  {k:'stay',l:'在宅',u:'',min:0,max:2,step:1,d:1,names:['外出が多い','ふつう','在宅が多い'],aff:['toilet']},
+  {k:'brush',l:'歯みがき',u:'回/日',min:1,max:4,step:1,d:2,aff:['toothbrush']}
+];
+const TOILET_PER_DAY=[3,5,7];
+const ALLM=[1,2,3,4,5,6,7,8,9,10,11,12];
+const DEHUM={type:'cap',label:'交換の間隔(パッケージの目安に合わせる)',opts:[['2か月',61],['3か月',91],['4か月',122]],def:1};
+const CAT={
+  shoedry:{n:'下駄箱の除湿剤',a:'ent',i:'dehum',kind:'交換',timeOnly:1,cap:91,mod:DEHUM,
+    basis:'置き型はタンクに水がたまり交換時期が見えるが、見に行かないと気づかない。交換はパッケージ記載の目安に合わせる(除湿剤の比較記事)。',assume:'初期値3か月は仮定'},
+  tataki:{n:'玄関のたたき掃除',a:'ent',i:'broom',kind:'掃除',timeOnly:1,cap:14,
+    basis:'外から持ち込んだ砂やほこりがたまる場所。',assume:'2週ごとは仮定'},
+  aircon:{n:'エアコンのフィルター',a:'liv',i:'aircon',kind:'掃除',unit:'時間',own:{l:'使う季節の運転時間',u:'時間/日',min:1,max:24,step:1,d:6},
+    mod:{label:'使う季節',type:'season',opts:[['一年中',ALLM],['夏と冬',[6,7,8,9,12,1,2,3]],['夏だけ',[6,7,8,9]],['冬だけ',[12,1,2,3]]],def:1},
+    use:(P,it,force)=>force||CAT.aircon.mod.opts[it.mod][1].includes(new Date().getMonth()+1)?it.rate:0,B0:112,cvB:.2,cvUse:.4,cap:null,
+    basis:'2週間に1回(シャープ)を、1日8時間運転の想定で約112運転時間に換算。使わない月はカレンダーに入れない。フィルター掃除のサインが出る機種なら外してよい。',assume:'112時間への換算と、季節の月(夏6〜9月・冬12〜3月)は仮定'},
+  curtainL:{n:'レースカーテンの洗濯',a:'liv',i:'curtain',kind:'洗濯',timeOnly:1,cap:182,
+    basis:'レースカーテンは年2回ほどが理想(ニトリ)。',assume:'—'},
+  curtainD:{n:'厚手カーテンの洗濯',a:'liv',i:'curtain',kind:'洗濯',timeOnly:1,cap:365,
+    basis:'厚手のカーテンは年1回が理想。洗いすぎは生地を傷める(ニトリ)。',assume:'—'},
+  sponge:{n:'台所スポンジ',a:'kit',i:'sponge',kind:'交換',hyg:1,src:'survey',unit:'回',use:P=>P.cook/7,B0:60,cvB:.3,cap:30,ideal:{cap:7},
+    basis:'実際の交換は「1か月に1回」が最多(46%、主婦向けアンケート)、500人調査でも1〜2か月が最多。週1回は研究者の提案(Cardinale et al., 2017)で、細菌の量を測った結果であり、病気になる危険を測ったものではない(論文自身が臨床的な意味は未確認と明記)。泡立たない・へたった・ぬめるは早めに替えるサイン。',assume:'へたるまでの60回は仮定'},
+  kdrain:{n:'シンクの排水口',a:'kit',i:'kdrain',kind:'掃除',hyg:1,src:'survey',unit:'回',use:P=>P.cook/7,B0:31,cvB:.3,cap:14,ideal:{B0:7,cap:7},
+    basis:'キッチンの掃除は「1週間に1回」が最多(アンケート)。ただし回答は家族世帯を含むので、平均世帯人数2.21人(2020年国勢調査)の1週分の食事(2.21人×1日2食×7日≈31食)を、一人の自炊回数に換算した。ゴミ受けは毎回捨てる前提。',assume:'1日2食の家庭を基準にした換算と、上限2週間は仮定'},
+  stove:{n:'コンロまわりの油汚れ',a:'kit',i:'stove',kind:'掃除',move:1,src:'survey',unit:'回',use:P=>P.cook/7,B0:31,cvB:.3,cap:30,
+    basis:'調理用加熱器具の掃除は中央値で約週0.7回(製品評価技術基盤機構の暴露係数調査)。家族世帯の1週分の食事(2.21人×1日2食×7日≈31食)を、一人の自炊回数に換算。油汚れ・すすは、手入れを怠った結果なら退去時に借主負担の例(国土交通省)。',assume:'換算方法と上限1か月は仮定'},
+  hood:{n:'換気扇のフィルター',a:'kit',i:'hood',kind:'交換',move:1,src:'assume',unit:'回',use:P=>P.cook/7,B0:120,cvB:.3,cap:180,
+    basis:'貼り付け型の不織布フィルターを想定。換気扇本体の大掃除は中央値で年1回(製品評価技術基盤機構)。油汚れは、手入れを怠ると退去時に借主負担の例(国土交通省)。',assume:'自炊120回・上限半年は仮定'},
+  fridge:{n:'冷蔵庫の中の拭き掃除',a:'kit',i:'fridge',kind:'掃除',timeOnly:1,cap:91,
+    basis:'庫内・トレイ・ドア棚の掃除は3か月に1回(パナソニック)。',assume:'—'},
+  filter:{n:'浄水ポットのカートリッジ',a:'kit',i:'pitcher',kind:'交換',hyg:1,unit:'L',
+    own:{l:'ポットに水を足す回数',u:'回/週',min:1,max:28,step:1,d:6},
+    mod:{label:'ポットのろ過水容量(本体の表示)',type:'vol',opts:[['1.0L',1.0],['1.3L',1.3],['1.5L',1.5],['2.0L',2.0]],def:1},
+    use:(P,it)=>it.rate*CAT.filter.mod.opts[it.mod][1]/7,B0:210,cvB:.15,cvUse:.35,cap:61,
+    basis:'「1日3.5Lで2か月」の表示(ブリタ マクストラプラス)から、ろ過できる量を約210L、期間の上限を2か月とした。水を足す回数なら数えやすいので、回数 × 容量で量を出す。',assume:'満タンまで足す想定。1日の量のばらつき±35%は仮定'},
+  toothbrush:{n:'歯ブラシ',a:'wash',i:'toothbrush',kind:'交換',hyg:1,unit:'回',use:P=>P.brush,B0:90,cvB:.25,cap:90,
+    mod:{label:'みがく強さ',opts:[['やさしい',1.2],['ふつう',1],['強め',0.7]],def:1},
+    basis:'1日3回みがいて約1か月(日本歯科医師会・東京都保健医療局)を約90回分に換算。上限90日は米国歯科医師会の3〜4か月の下限側。',assume:'みがく強さの係数は仮定'},
+  razor:{n:'カミソリの替刃',a:'wash',i:'razor',kind:'交換',unit:'回',own:{l:'剃る回数',u:'回/週',min:1,max:14,step:1,d:5},use:(P,it)=>it.rate/7,B0:28,cvB:.3,cap:null,
+    mod:{label:'ひげの濃さ',opts:[['薄い',1.4],['ふつう',1],['濃い',0.7]],def:1},
+    basis:'「約1か月」の一般的な目安を、毎日剃る想定で約28回分に換算。',assume:'28回への換算と、ひげの濃さの係数は仮定'},
+  towel:{n:'バスタオル(2枚で交互)',a:'wash',i:'towel',kind:'交換',unit:'回',use:P=>P.laundry/2/7,B0:78,cvB:.3,cap:null,
+    basis:'買い替えは1年ごとが最多(タオルの実態調査)。2枚を交互に使い、週3回洗濯で1年=約78回の洗濯に換算。',assume:'78回への換算は仮定'},
+  basin:{n:'洗面台の排水口',a:'wash',i:'basin',kind:'掃除',move:1,timeOnly:1,cap:30,
+    basis:'洗面台の水垢・カビは、手入れを怠った結果なら退去時に借主負担の例(国土交通省)。髪の毛や石けんかすがたまりやすい。',assume:'月1回は仮定'},
+  tub:{n:'洗濯槽の掃除',a:'wash',i:'washer',kind:'掃除',timeOnly:1,cap:365,season:1,
+    basis:'洗濯槽クリーナーでの掃除は年1回が目安。梅雨入り前などニオイが出やすい時期の前にも勧められる(パナソニック)。槽洗浄サインが出る機種なら外してよい。',assume:'—'},
+  bdrain:{n:'浴室の排水口(髪の毛)',a:'bath',i:'bdrain',kind:'掃除',hyg:1,move:1,src:'assume',unit:'回',use:P=>P.bath/7,B0:15,cvB:.3,cap:30,
+    basis:'浴室の洗い場の掃除は中央値で約週0.7回(製品評価技術基盤機構)。髪の毛は入る人数に比例してたまるので、家族世帯の1週分(2.21人×7回≈15回)を一人の入浴回数に換算。',assume:'換算方法と上限1か月は仮定'},
+  smoke:{n:'浴室の防カビくん煙剤',a:'bath',i:'smoke',kind:'交換',move:1,timeOnly:1,cap:61,
+    basis:'2か月に1回の定期的な使用で防カビ効果が高まる(ライオン ルック)。',assume:'—'},
+  toilet:{n:'トイレの便器',a:'toi',i:'toilet',kind:'掃除',hyg:1,move:1,src:'survey',unit:'回',use:P=>TOILET_PER_DAY[P.stay]*P.nights/7,B0:77,cvB:.3,cap:30,
+    basis:'便器の掃除は中央値・最頻値とも週1回(製品評価技術基盤機構の暴露係数調査、657人)。これは家族世帯を含むので、平均世帯人数2.21人×1日5回×7日≈77回を一人の使用回数に換算。メーカーの目安は毎日〜月1回(TOTO)なので、上限は月1回。',assume:'1日の使用回数(3/5/7回)は仮定'},
+  sheet:{n:'シーツの洗濯',a:'bed',i:'sheet',kind:'洗濯',hyg:1,src:'survey',unit:'晩',use:P=>P.nights/7,B0:14,cvB:.15,cap:30,ideal:{B0:7,cap:14},
+    basis:'実際の洗濯は「1か月に1回」21.6%、「週に1回」19.8%が上位(1,457人調査、2015年)。間をとって寝た14晩ごと。寝具メーカーの推奨は最低週1回(西川)。シーツは1人1枚なので世帯人数の換算はしない。',assume:'14晩・上限1か月は、調査の上位2つの間をとった仮定'},
+  pillow:{n:'枕カバーの洗濯',a:'bed',i:'pillow',kind:'洗濯',hyg:1,src:'survey',unit:'晩',use:P=>P.nights/7,B0:7,cvB:.2,cap:14,ideal:{B0:2,cap:7},
+    basis:'実際の洗濯は「週に1回」24.0%が最多、「1か月に1回」17.9%が次点(1,457人調査、2015年)。寝具メーカーの推奨は毎日〜1日おき(西川)。',assume:'上限2週間は仮定'},
+  mattress:{n:'マットレスの向きを変える',a:'bed',i:'mattress',kind:'お手入れ',timeOnly:1,cap:91,
+    basis:'定期的に上下・裏表をローテーションする(アイリスオーヤマ)。',assume:'3か月ごとは一般的な目安としての仮定'},
+  closetdry:{n:'クローゼットの除湿剤',a:'bed',i:'dehum',kind:'交換',timeOnly:1,cap:91,mod:DEHUM,
+    basis:'置き型はタンクに水がたまり交換時期が見えるが、見に行かないと気づかない。交換はパッケージ記載の目安に合わせる(除湿剤の比較記事)。',assume:'初期値3か月は仮定'},
+  pump:{n:'自転車の空気入れ',a:'move',grp:'bike',i:'pump',kind:'点検',timeOnly:1,cap:14,
+    mod:{label:'自転車の種類',type:'cap',opts:[['一般車(ママチャリ)',14],['クロスバイク',7],['ロードバイク',3]],def:0},
+    basis:'一般的な例として、適正空気圧3.0kgf/cm²程度(一般車)は週1〜月1、4.5程度は数日〜2週に1回、6.0以上は乗るたび〜数日に1回(乗りものニュース)。パンクの原因の7割は空気不足とされる。',assume:'それぞれの範囲の中ほどを採用'},
+  ts:{n:'自転車の点検整備(TSマーク)',a:'move',grp:'bike',i:'wrench',kind:'点検',timeOnly:1,cap:365,
+    basis:'TSマークの有効期間は1年。1年に1度の点検・整備が勧められている(愛知県警察)。付帯保険も1年で切れる。',assume:'費用は仮'},
+  oil:{n:'エンジンオイル',a:'move',grp:'car',i:'oil',kind:'交換',unit:'km',own:{l:'月の走行距離',u:'km/月',min:50,max:3000,step:50,d:400},use:(P,it)=>it.rate/30.44,cvB:.1,cvUse:.4,
+    mod:{label:'乗り方',type:'spec',opts:[['ふつう',{B0:15000,cap:365}],['短距離が多い(シビア)',{B0:7500,cap:182}]],def:1},
+    basis:'シビアコンディション(1回8km以下の短距離走行の繰り返しなど)では6か月または7,500kmの早いほう(日産)。ふつうの条件は車種の取扱説明書に従う(1年または15,000kmとする車種が多い)。',assume:'ふつうの条件の値は車種で異なる。費用は仮'},
+  tirep:{n:'タイヤの空気圧点検',a:'move',grp:'car',i:'tire',kind:'点検',timeOnly:1,cap:30,
+    basis:'タイヤの空気圧点検は月に1回以上(トヨタの取扱説明書)。',assume:'—'},
+  wiper:{n:'ワイパーゴム',a:'move',grp:'car',i:'wiper',kind:'交換',timeOnly:1,cap:365,
+    basis:'ワイパーゴムは約1年おき、ブレードは1〜2年おき(シトロエン)。',assume:'前後の本数で1回分とする。費用は仮'}
+};
+const SRC0={shoedry:'sell',tataki:'assume',aircon:'maker',curtainL:'maker',curtainD:'maker',fridge:'maker',filter:'sell',toothbrush:'pro',razor:'assume',towel:'survey',basin:'assume',tub:'sell',smoke:'sell',mattress:'maker',closetdry:'sell',pump:'assume',ts:'gov',oil:'maker',tirep:'maker',wiper:'maker'};
+Object.entries(SRC0).forEach(([k,v])=>{if(CAT[k]&&!CAT[k].src)CAT[k].src=v});
+const SRCL={research:'研究',gov:'行政',pro:'専門団体',survey:'実態調査',maker:'メーカー',sell:'売る側の目安',assume:'仮定が中心'};
+const ORDER=Object.keys(CAT);
+const PACK={shoedry:[400,3],closetdry:[400,3],sponge:[300,5],hood:[750,3],filter:[3300,3],smoke:[700,1],toothbrush:[900,3],razor:[1800,4],towel:[1500,1],tub:[1200,1],ts:[2000,1],oil:[4000,1],wiper:[2400,1]};
+const packOf=it=>it.pack||(PACK[it.key]?{p:PACK[it.key][0],q:PACK[it.key][1]}:(it.key==='custom'?{p:0,q:1}:null));
+const PU=it=>['tub','ts','oil','wiper'].includes(it.key)?'回分':'個';
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const today=()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate())};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const ago=n=>ymd(addD(today(),-n));
+const dd=(a,b)=>Math.round((a-b)/864e5);
+const WD='日月火水木金土';
+const md=d=>(d.getMonth()+1)+'/'+d.getDate();
+const mdw=d=>md(d)+'('+WD[d.getDay()]+')';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const yen=n=>Math.round(n).toLocaleString('ja-JP');
+const icon=(id,c)=>`<svg class="ico" ${c?`style="color:${c}"`:''}><use href="#${id}"/></svg>`;
+const acol=a=>`var(--${a})`;
+const tile=(id,a,s)=>`<span class="tile${s?' s':''}" style="background:color-mix(in srgb,${acol(a)} 13%,#fff);color:${acol(a)}">${icon(id)}</span>`;
+
+function freshState(){
+  const items=ORDER.map((k,i)=>{const S=CAT[k];return{id:i+1,key:k,last:ymd(today()),mod:S.mod?S.mod.def:0,rate:S.own?S.own.d:0,hist:[]}});
+  return{items,prof:Object.fromEntries(PROF.map(p=>[p.k,p.d])),sf:1,basis:'real',off:[],mob:{bike:false,car:false},added:{},o:{alarm:false,review:true,wd:'6',follow:true,merge:true,tab:innerWidth<700?'phone':'pc'}};
+}
+/* 保存データの検証(壊れた値・古い版の値で落ちないように) */
+const clamp=(v,lo,hi,d)=>{v=+v;return Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):d};
+const okDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!isNaN(parse(s))&&parse(s)<=today();
+function sanitize(x){
+  const F=freshState();if(!x||typeof x!=='object'||!Array.isArray(x.items))return F;
+  const items=[];const seen=new Set();
+  x.items.forEach(it=>{if(!it||typeof it!=='object')return;const id=clamp(it.id,1,1e9,0);if(!id||seen.has(id))return;
+    let S;if(it.key==='custom'){const c=it.custom||{};if(typeof c.name!=='string'||!c.name.trim())return;
+      it.custom={name:c.name.slice(0,20),area:AREAS.some(a=>a[0]===c.area)?c.area:'cus',B0:clamp(c.B0,1,1e5,30),cap:c.cap==null?null:clamp(c.cap,1,3650,null)};S=spec(it)}
+    else if(CAT[it.key])S=CAT[it.key];else return;
+    seen.add(id);
+    const o={id,key:it.key,last:okDate(it.last)?it.last:ymd(today()),mod:S.mod?clamp(Math.round(it.mod),0,S.mod.opts.length-1,S.mod.def):0,
+      rate:S.own?clamp(it.rate,S.own.min,S.own.max,S.own.d):0,hist:Array.isArray(it.hist)?it.hist.filter(h=>h&&Number.isFinite(+h.iv)&&+h.iv>0&&Number.isFinite(+h.base)&&+h.base>0&&[0,1,2].includes(h.st)).slice(0,12):[]};
+    if(it.custom)o.custom=it.custom;
+    if(it.pack&&typeof it.pack==='object')o.pack={p:clamp(it.pack.p,0,1e6,0),q:clamp(Math.round(it.pack.q),1,1000,1)};
+    items.push(o)});
+  ORDER.forEach(k=>{if(!items.some(i=>i.key===k)){const S=CAT[k];items.push({id:Math.max(0,...items.map(i=>i.id))+1,key:k,last:ymd(today()),mod:S.mod?S.mod.def:0,rate:S.own?S.own.d:0,hist:[]})}});
+  const prof={};PROF.forEach(p=>{prof[p.k]=clamp(Math.round((x.prof||{})[p.k]),p.min,p.max,p.d)});
+  const o=x.o||{};
+  return{items,prof,sf:clamp(x.sf,0.7,1.5,1),basis:x.basis==='ideal'?'ideal':'real',off:Array.isArray(x.off)?x.off.filter(k=>CAT[k]):[],
+    mob:{bike:!!(x.mob&&x.mob.bike),car:!!(x.mob&&x.mob.car)},added:x.added&&typeof x.added==='object'?x.added:{},
+    o:{alarm:!!o.alarm,review:o.review!==false,wd:['','0','1','2','3','4','5','6'].includes(o.wd)?o.wd:'6',follow:o.follow!==false,merge:o.merge!==false,tab:['phone','pc'].includes(o.tab)?o.tab:F.o.tab}};
+}
+let ST;
+try{ST=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){ST=null}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
+const spec=it=>{let b=it.key==='custom'?{n:it.custom.name,a:it.custom.area,i:'star',kind:'交換',unit:'回',own:{l:'使う回数',u:'回/週',min:1,max:28,step:1,d:7},use:(P,x)=>x.rate/7,B0:it.custom.B0,cvB:.25,cap:it.custom.cap,basis:'自分で入力した目安。',assume:'個体差±25%は仮定'}:CAT[it.key];if(b.mod&&b.mod.type==='spec')b=Object.assign({},b,b.mod.opts[it.mod][1]);if(ST.basis==='ideal'&&b.ideal)b=Object.assign({},b,b.ideal);const pk=packOf(it);return Object.assign({},b,{price:pk?pk.p/Math.max(1,pk.q):0})};
+ST=sanitize(ST);
+const active=()=>ST.items.filter(it=>it.key==='custom'||(CAT[it.key]&&!ST.off.includes(it.key)&&(!CAT[it.key].grp||ST.mob[CAT[it.key].grp])));
+
+function rng(seed){let s=seed>>>0||1;return()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+function normal(r){let u=0;while(u===0)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())}
+function gamma(r,k){if(k<1)return gamma(r,k+1)*Math.pow(r(),1/k);const d=k-1/3,c=1/Math.sqrt(9*d);for(;;){let x,v;do{x=normal(r);v=1+c*x}while(v<=0);v=v*v*v;const u=r();if(u<1-0.0331*x**4)return d*v;if(Math.log(u)<0.5*x*x+d*(1-v+Math.log(v)))return d*v}}
+const ADJ=[1.2,1,0.85],PRI=0.35,OBS=0.25;
+function personal(it){const h=(it.hist||[]).filter(x=>x.base>0);if(!h.length)return{k:1,n:0,sd:PRI};let s=0;h.forEach(x=>{s+=Math.log(x.iv*ADJ[x.st]/x.base)});const prec=1/PRI**2+h.length/OBS**2;return{k:Math.exp((s/OBS**2)/prec),n:h.length,sd:Math.sqrt(1/prec)}}
+const capOf=(it,S)=>S.mod&&S.mod.type==='cap'?S.mod.opts[it.mod][1]:S.cap;
+const modOf=(it,S)=>S.mod&&!S.mod.type?S.mod.opts[it.mod][1]:1;
+const HYG_MIN=0.85;
+const sfOf=S=>S.hyg?Math.max(HYG_MIN,ST.sf):ST.sf;
+const monthsOf=(it,S)=>S.mod&&S.mod.type==='season'?S.mod.opts[it.mod][1]:null;
+function simulate(it,k,sfOverride,force){
+  const S=spec(it),cap=capOf(it,S),m=modOf(it,S),sf=sfOverride||sfOf(S),r=rng(it.id*9973+7),out=new Float64Array(N);
+  const perDay=S.timeOnly?0:S.use(ST.prof,it,force);
+  for(let i=0;i<N;i++){
+    let t=Infinity;
+    if(!S.timeOnly&&perDay>0){
+      const B=S.B0*m*k*Math.exp(S.cvB*normal(r)-S.cvB**2/2);
+      if(S.unit==='L'||S.unit==='時間'||S.unit==='km'){const mean=B/perDay,cv=(S.cvUse||.3)/Math.sqrt(Math.max(1,mean));t=mean*Math.exp(cv*normal(r)-cv*cv/2)}
+      else t=gamma(r,Math.max(1,Math.round(B)))/perDay;
+    }
+    if(cap!=null)t=Math.min(t,cap);
+    out[i]=t/sf;
+  }
+  out.sort();return{L:out,cap,m,perDay,S,sf};
+}
+const meanOf=L=>{let s=0,n=0;for(const x of L)if(Number.isFinite(x)){s+=x;n++}return n?s/n:Infinity};
+/* くり返しの丸め */
+function rule(d){
+  d=Math.max(1,Math.round(d));
+  if(d<=6)return{f:'DAILY',n:d,days:d,txt:d===1?'毎日':`${d}日ごと`};
+  const w=Math.round(d/7),W={f:'WEEKLY',n:w,days:7*w,txt:w===1?'毎週':`${w}週ごと`};
+  if(d<=24)return W;
+  const m=Math.round(d/30.44);if(d>=25&&Math.abs(d-m*30.44)/d<=.12){if(m%12===0)return{f:'YEARLY',n:m/12,days:Math.round(m*30.44),txt:m===12?'毎年':`${m/12}年ごと`};return{f:'MONTHLY',n:m,days:Math.round(m*30.44),txt:m===1?'毎月':`${m}か月ごと`}}
+  if(d<=182)return W;
+  return{f:'DAILY',n:d,days:d,txt:`${d}日ごと`};
+}
+function analyze(it){
+  const P=personal(it),sim=simulate(it,P.k),S=sim.S,months=monthsOf(it,S);
+  let schedL=sim.L;if(months&&!Number.isFinite(meanOf(sim.L)))schedL=simulate(it,P.k,null,true).L;
+  const mean=meanOf(schedL),plan=Number.isFinite(mean)?rule(mean):null;
+  const L=sim.L,fin=[...L].filter(Number.isFinite),m2=meanOf(L);
+  const sd=fin.length?Math.sqrt(fin.reduce((s,x)=>s+(x-m2)**2,0)/fin.length):0;
+  let a=dd(today(),parse(it.last)),assumed=false;
+  if(ST.o.follow&&plan&&a>=plan.days){a=a%plan.days;assumed=true}
+  const R={it,P,sim,S,a,mean,meanNow:m2,sd,L,plan,months,assumed,stopped:!Number.isFinite(L[N>>1])};
+  if(CAT[it.key]&&CAT[it.key].ideal&&ST.basis!=='ideal'){ST.basis='ideal';const m=meanOf(simulate(it,P.k).L);ST.basis='real';R.idealPlan=Number.isFinite(m)?rule(m):null}
+  R.capBound=sim.cap!=null&&Number.isFinite(L[N>>1])&&Math.abs(L[N>>1]*sim.sf-sim.cap)<.5;
+  /* 次回(カレンダーの初回) */
+  let first=plan?addD(today(),Math.max(1,plan.days-a)):null;
+  if(first&&plan.f==='WEEKLY'&&ST.o.wd!==''){const w=+ST.o.wd;let diff=(w-first.getDay()+7)%7;if(diff>3)diff-=7;first=addD(first,diff);if(first<=today())first=addD(first,7)}
+  if(first&&months&&!months.includes(first.getMonth()+1)){let x=new Date(first.getFullYear(),first.getMonth(),1);for(let i=0;i<12&&!months.includes(x.getMonth()+1);i++)x=new Date(x.getFullYear(),x.getMonth()+1,1);first=x}
+  if(first&&plan&&(plan.f==='MONTHLY'||plan.f==='YEARLY')&&first.getDate()>28)first=new Date(first.getFullYear(),first.getMonth(),28);
+  R.first=first;
+  let lo=0;while(lo<N&&L[lo]<=a)lo++;
+  if(N-lo<N*.02){R.over=true;R.cum=Array(14).fill(1);R.q=[0,0,0];return R}
+  const surv=N-lo,cnt=x=>{let i=lo;while(i<N&&L[i]<=x)i++;return(i-lo)/surv};
+  R.q=[.1,.5,.9].map(p=>L[Math.min(N-1,lo+Math.floor(p*(surv-1)))]-a);
+  R.cum=Array.from({length:14},(_,d)=>cnt(a+d+1));
+  return R;
+}
+const pcol=p=>p<.1?'var(--p0)':p<.3?'var(--p1)':p<.5?'var(--p2)':p<.8?'var(--p3)':'var(--p4)';
+const pct=p=>p>=.995?'99+':p<.005?'0':Math.round(p*100);
+const verb=S=>({'交換':'交換した','掃除':'掃除した','洗濯':'洗った','点検':'点検した'})[S.kind]||'やった';
+let RES={};
+const recompute=()=>{RES={};active().forEach(it=>{RES[it.id]=analyze(it)})};
+const byFirst=(x,y)=>{const a=RES[x.id].first,b=RES[y.id].first;return(a?a.getTime():9e15)-(b?b.getTime():9e15)};
+
+/* 生活の設定 */
+const profEl=document.getElementById('prof');
+const pv=(p,v)=>p.names?p.names[v]:v+p.u;
+profEl.innerHTML=PROF.map(p=>`<div class="pc"><div class="pl"><b>${p.l}</b><span class="aff">${p.aff.map(k=>`<span title="${CAT[k].n}">${icon('i-'+CAT[k].i,acol(CAT[k].a))}</span>`).join('')}</span></div><div class="stp"><button type="button" data-k="${p.k}" data-d="-1" aria-label="${p.l}を減らす">−</button><output id="pfo-${p.k}" aria-live="polite"></output><button type="button" data-k="${p.k}" data-d="1" aria-label="${p.l}を増やす">+</button></div><input type="hidden" id="pf-${p.k}"></div>`).join('');
+let raf=0;const schedule=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{recompute();refreshAll()})};
+const profOut=p=>{document.getElementById('pfo-'+p.k).textContent=pv(p,ST.prof[p.k]);profEl.querySelectorAll(`[data-k="${p.k}"]`).forEach(b=>{b.disabled=+b.dataset.d<0?ST.prof[p.k]<=p.min:ST.prof[p.k]>=p.max})};
+profEl.addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const p=PROF.find(x=>x.k===b.dataset.k);ST.prof[p.k]=Math.min(p.max,Math.max(p.min,ST.prof[p.k]+(+b.dataset.d)*p.step));profOut(p);save();schedule()});
+function basisUI(){document.querySelectorAll('#basis-seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===ST.basis));
+  document.getElementById('basis-t').textContent=ST.basis==='real'?'多くの人が実際にやっている頻度を、一人分に換算した値(おすすめ)。':'メーカーや研究の推奨値。スポンジ・排水口・シーツ・枕カバーの間隔が短くなります。'}
+document.getElementById('basis-seg').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;ST.basis=b.dataset.b;basisUI();save();schedule()});
+const sfEl=document.getElementById('sf');
+function sfUI(){sfEl.value=ST.sf;document.getElementById('sf-o').textContent=ST.sf<0.95?'節約寄り':ST.sf>1.05?'安心寄り':'標準';document.getElementById('sf-b').textContent='×'+(+ST.sf).toFixed(2);
+  document.getElementById('sf-t').textContent=Math.abs(ST.sf-1)<.01?'予報どおりの周期':ST.sf>1?`予報より${Math.round((1-1/ST.sf)*100)}%早めに行う`:`予報より${Math.round((1/ST.sf-1)*100)}%長く使う(衛生系は最大${Math.round((1/Math.max(HYG_MIN,ST.sf)-1)*100)}%)`;
+  document.querySelectorAll('#sf-seg button').forEach(b=>b.setAttribute('aria-pressed',Math.abs(+b.dataset.v-ST.sf)<.01))}
+sfEl.addEventListener('input',()=>{ST.sf=+sfEl.value;sfUI();save();schedule()});
+document.getElementById('sf-seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.sf=+b.dataset.v;sfUI();save();schedule()});
+
+/* カレンダー */
+const O={alarm:document.getElementById('o-alarm'),review:document.getElementById('o-review'),wd:document.getElementById('o-wd'),follow:document.getElementById('o-follow'),merge:document.getElementById('o-merge')};
+Object.entries(O).forEach(([k,el])=>el.addEventListener('change',()=>{ST.o[k]=el.type==='checkbox'?el.checked:el.value;save();schedule()}));
+const icsEsc=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
+function fold(line){const enc=new TextEncoder(),out=[];let cur='',len=0;for(const ch of line){const b=enc.encode(ch).length;if(len+b>(out.length?74:75)){out.push(cur);cur='';len=0}cur+=ch;len+=b}out.push(cur);return out.map((x,i)=>i?' '+x:x).join('\r\n')}
+const f8=x=>x.getFullYear()+pad(x.getMonth()+1)+pad(x.getDate());
+const rr=R=>`FREQ=${R.plan.f};INTERVAL=${R.plan.n}`+(R.months&&R.months.length<12?';BYMONTH='+R.months.join(','):'');
+const ukey=it=>it.key==='custom'?'c'+it.id:it.key;
+const sigOf=R=>R.plan?rr(R):'';
+const REVIEW={title:'交換どきメーターの設定を見直す',desc:'生活の回数が変わっていたら設定し直し、カレンダーの予定を入れ直す',rule:'FREQ=MONTHLY;INTERVAL=6'};
+const gUrl=(title,d,rule,desc)=>'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(title)+'&dates='+f8(d)+'/'+f8(addD(d,1))+'&recur='+encodeURIComponent('RRULE:'+rule)+'&details='+encodeURIComponent(desc);
+const addedSig=k=>{const v=ST.added[k];return v&&typeof v==='object'?v.sig:v};
+function addBtn(key,sig,url){const st=addedSig(key);const cls=st===sig?' done':st?' redo':'';const lab=st===sig?'✓ 追加済み':st?'入れ直す':'追加';return`<a class="btn addb${cls}" data-add="${key}" data-sig="${esc(sig)}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${lab}</a>`}
+function setTab(t){ST.o.tab=t;document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));document.querySelectorAll('[data-pane]').forEach(p=>{p.hidden=p.dataset.pane!==t});document.getElementById('ics').hidden=t==='phone';document.getElementById('ptbl').open=t==='pc'}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;setTab(b.dataset.tab);save()});
+function groups(){
+  const rows=active().map(it=>({it,R:RES[it.id]})).filter(x=>x.R.plan).sort((a,b)=>a.R.first-b.R.first),gs=[];
+  rows.forEach(x=>{const rule=rr(x.R),tol=x.R.plan.days>=7?7:0;
+    const g=ST.o.merge&&gs.find(g=>g.rule===rule&&dd(x.R.first,g.first)<=tol);
+    if(g)g.items.push(x);else gs.push({rule,first:x.R.first,plan:x.R.plan,months:x.R.months,items:[x]})});
+  gs.forEach(g=>{const it=g.items;g.key='g-'+it.map(x=>ukey(x.it)).join('+');
+    g.title=it.length===1?`[${it[0].R.S.kind}] ${it[0].R.S.n}`:it.map(x=>`${x.R.S.n}(${x.R.S.kind})`).join('、');
+    g.desc=it.map(x=>`・${x.R.S.n}:${x.R.plan.txt}`).join('\n')+'\n(交換どきメーターの予報)';
+    g.txt=g.plan.txt+(g.plan.f==='WEEKLY'&&ST.o.wd!==''?`(${WD[g.first.getDay()]}曜)`:'')+(g.months&&g.months.length<12?'(使う季節だけ)':'')});
+  if(ST.o.review){const d=addD(today(),182);gs.push({key:'review',rule:REVIEW.rule,first:d,title:REVIEW.title,desc:REVIEW.desc,txt:'6か月ごと',items:[],review:1})}
+  return gs;
+}
+function plan(){
+  const list=active().slice().sort(byFirst);
+  document.getElementById('plan').innerHTML=list.map(it=>{const R=RES[it.id],S=R.S;if(!R.plan)return`<tr class="off"><td><div class="nmc">${tile('i-'+S.i,S.a,1)}${esc(S.n)}</div></td><td class="f">使う量が0なので入れません</td><td class="n">—</td><td class="n y">—</td></tr>`;
+    const per=R.months?(365/R.plan.days)*(R.months.length/12):365/R.plan.days;
+    const rtxt=R.plan.txt+(R.plan.f==='WEEKLY'&&ST.o.wd!==''?`(${WD[R.first.getDay()]}曜)`:'')+(R.months&&R.months.length<12?`(${S.mod.opts[it.mod][0]})`:'');
+    return`<tr><td><div class="nmc">${tile('i-'+S.i,S.a,1)}<span>${esc(S.n)} <span class="k">${S.kind}</span></span></div></td><td class="f">${rtxt}${R.idealPlan&&R.idealPlan.txt!==R.plan.txt?`<span class="k">(推奨なら${R.idealPlan.txt})</span>`:''}<span class="mnx">・次回 ${mdw(R.first)}</span></td><td class="n">${mdw(R.first)}</td><td class="n y">${per.toFixed(per<10?1:0)}回</td></tr>`}).join('');
+  document.getElementById('pcount').textContent=list.length;
+  const gs=groups();let done=0;
+  document.getElementById('glist').innerHTML=gs.map(g=>{const sig=g.rule+'|'+g.title;if(addedSig(g.key)===sig)done++;
+    const ic=g.review?icon('i-cal','var(--sub)'):g.items.map(x=>icon('i-'+x.R.S.i,acol(x.R.S.a))).join('');
+    return`<div class="gr"><div><div class="gi">${ic}</div><b>${esc(g.title)}</b><span>${esc(g.txt)}・次回 ${mdw(g.first)}</span></div>${addBtn(g.key,sig,gUrl(g.title,g.first,g.rule,g.desc))}</div>`}).join('');
+  const nItems=gs.reduce((a,g)=>a+g.items.length,0);
+  document.getElementById('gcount').textContent=`${gs.length}件(${nItems}品目${ST.o.review?'+見直し':''})`;
+  document.getElementById('ics-n').textContent=gs.length;
+  document.getElementById('prog').innerHTML=`1件ずつ:${done} / ${gs.length} 追加済み<i><b style="width:${gs.length?done/gs.length*100:0}%"></b></i>`;
+  const cur=new Map(gs.map(g=>[g.key,g.rule+'|'+g.title]));
+  const stale=Object.keys(ST.added).filter(k=>cur.get(k)!==addedSig(k));
+  const st=document.getElementById('stale');st.hidden=!stale.length;
+  if(stale.length)st.innerHTML=`<b>設定が変わり、前に追加した予定 ${stale.length}件の中身が変わりました</b>Googleカレンダーで次の古い予定を「すべての予定」で削除してから、下の新しい予定を追加してください:${stale.map(k=>{const v=ST.added[k];return esc(v&&typeof v==='object'&&v.title?v.title:'(名前の記録なし)')}).join('/')} <button type="button" class="btn" data-clear style="min-height:34px;font-size:13px;margin-top:6px">削除した(この表示を消す)</button>`;
+  document.getElementById('ics-note').textContent=ST.o.follow?'記録がない品目は「予定どおりやった」前提で次回を出しています。':'';
+}
+document.getElementById('glist').addEventListener('click',e=>{const a=e.target.closest('[data-add]');if(!a)return;const g=groups().find(x=>x.key===a.dataset.add);ST.added[a.dataset.add]={sig:a.dataset.sig,title:g?g.title:''};save();setTimeout(plan,300)});
+document.getElementById('stale').addEventListener('click',e=>{if(!e.target.closest('[data-clear]'))return;const prev=snap();const cur=new Map(groups().map(g=>[g.key,g.rule+'|'+g.title]));Object.keys(ST.added).forEach(k=>{if(cur.get(k)!==addedSig(k))delete ST.added[k]});save();plan();toast('古い追加の記録を消しました',prev)});
+document.getElementById('ics').addEventListener('click',()=>{
+  const now=new Date(),st=now.getUTCFullYear()+pad(now.getUTCMonth()+1)+pad(now.getUTCDate())+'T'+pad(now.getUTCHours())+pad(now.getUTCMinutes())+'00Z';
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//swap-meter-demo//JA','CALSCALE:GREGORIAN','X-WR-CALNAME:交換・掃除'];
+  const ev=(uid,d,sum,desc,rrule)=>{L.push('BEGIN:VEVENT','UID:'+uid,'DTSTAMP:'+st,'DTSTART;VALUE=DATE:'+f8(d),'DTEND;VALUE=DATE:'+f8(addD(d,1)),'RRULE:'+rrule,'SUMMARY:'+icsEsc(sum),'DESCRIPTION:'+icsEsc(desc),'TRANSP:TRANSPARENT');
+    if(ST.o.alarm)L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(sum),'TRIGGER:-PT3H','END:VALARM');L.push('END:VEVENT')};
+  groups().forEach(g=>ev('swapmeter-'+g.key,g.first,g.title,g.desc,g.rule));
+  L.push('END:VCALENDAR');
+  try{const blob=new Blob([L.map(fold).join('\r\n')+'\r\n'],{type:'text/calendar'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='kokan-soji.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('.ics を保存しました。Googleカレンダーの設定 → インポートで読み込んでください',null)}
+  catch(err){toast('この環境では保存できませんでした',null)}
+});
+document.getElementById('today-all').addEventListener('click',()=>{const prev=snap();active().forEach(it=>{it.last=ymd(today())});save();rebuild();toast('全部の品目を今日から始めます',prev)});
+
+/* 予報ボード */
+function board(){
+  const t=today(),list=active().filter(it=>{const R=RES[it.id];return!R.stopped&&R.cum[13]>=.05}).sort((x,y)=>RES[y.id].cum[6]-RES[x.id].cum[6]);
+  let h='<div></div>'+Array.from({length:14},(_,d)=>{const x=addD(t,d+1),we=x.getDay()%6===0;return`<div class="bh${we?' we':''}${d===0?' td':''}"><b>${md(x)}</b>${d===0?'明日':WD[x.getDay()]}</div>`}).join('');
+  list.forEach(it=>{const R=RES[it.id],S=R.S;let c=false;h+=`<div class="bn">${icon('i-'+S.i,acol(S.a))}<span>${esc(S.n)}</span></div>`+R.cum.map(p=>{const pk=!c&&p>=.5;if(pk)c=true;return`<div class="bc${pk?' peak':''}" style="background:${pcol(p)};color:${p>=.8?'#fff':'var(--ink)'}">${pct(p)}</div>`}).join('')});
+  document.getElementById('board').innerHTML=h;
+  const rest=active().length-list.length;document.getElementById('b-rest').textContent=`今日 ${mdw(t)} 時点。`+(rest?`ほか${rest}品目は2週間以内の予報なし`:'');
+}
+/* 場所×頻度 */
+const BANDS=[['〜1週',8],['〜2週',15],['〜1か月',32],['〜3か月',95],['それ以上',1e9]],BSUB=['毎週','隔週','月1','1〜3か月','3か月より先'];
+const bandOf=R=>BANDS.findIndex(b=>(R.plan?R.plan.days:1e9-1)<b[1]);
+const pillH=it=>{const S=RES[it.id].S;return`<button type="button" class="pill" data-go="${it.id}">${icon('i-'+S.i,acol(S.a))}${esc(S.n)}</button>`};
+function overview(){
+  const by={};active().forEach(it=>{const a=RES[it.id].S.a;(by[a]=by[a]||[[],[],[],[],[]])[bandOf(RES[it.id])].push(it)});
+  let h='<div class="oh">場所</div>'+BANDS.map((b,i)=>`<div class="oh">${b[0]}<small>${BSUB[i]}</small></div>`).join(''),m='';
+  AREAS.forEach(([a,n])=>{if(!by[a])return;h+=`<div class="oa">${tile('a-'+a,a)}${n}</div>`+by[a].map(l=>`<div><div class="pills">${l.map(pillH).join('')}</div></div>`).join('');
+    m+=`<div class="blk"><h3>${tile('a-'+a,a,1)}${n}</h3>${by[a].map((l,i)=>l.length?`<div class="row"><span>${BANDS[i][0]}</span><div class="pills">${l.map(pillH).join('')}</div></div>`:'').join('')}</div>`});
+  document.getElementById('ov').innerHTML=h;document.getElementById('ovm').innerHTML=m;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const c=document.getElementById('c-'+b.dataset.go);if(!c)return;c.open=true;updateCard(ST.items.find(x=>x.id==b.dataset.go));c.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash')});
+
+/* 費用 */
+function money(){
+  let tot=0,tot1=0;const rows=active().map(it=>{const R=RES[it.id],S=R.S;if(!S.price||!R.plan)return null;const per=(30.44/R.plan.days)*(R.months?R.months.length/12:1),mo=S.price*per;tot+=mo;tot1+=mo/R.sim.sf;return{S,mo,per,pu:PU(it)}}).filter(Boolean).sort((a,b)=>b.mo-a.mo);
+  document.getElementById('monthly').textContent=yen(tot);document.getElementById('yearly').textContent=`年 約${yen(tot*12)}円`;
+  const d=tot-tot1;document.getElementById('sf-save').innerHTML=Math.abs(d)<1?'':d<0?`この安全率で、費用は標準より <b>月${yen(-d)}円(年${yen(-d*12)}円)</b> 少なくなります。`:`この安全率で、費用は標準より <b>月${yen(d)}円(年${yen(d*12)}円)</b> 多くなります。`;
+  const mx=Math.max(...rows.map(r=>r.mo),1);let cum=0,k=0;rows.forEach(r=>{r.share=tot?r.mo/tot:0;if(cum<.5){r.top=true;k++}cum+=r.share});
+  const topShare=rows.filter(r=>r.top).reduce((a,r)=>a+r.share,0);{const raw=rows.map(r=>r.share*100),fl=raw.map(Math.floor);let rest=rows.length?100-fl.reduce((a,b)=>a+b,0):0;raw.map((x,i)=>[x-fl[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(rest>0){fl[i]++;rest--}});rows.forEach((r,i)=>r.pct=fl[i])}
+  document.getElementById('cost-find').innerHTML=rows.length?(k===1?`いちばん大きいのは <b>${esc(rows[0].S.n)}</b>(出費の${rows[0].pct}%)`:`上位${k}品目で出費の <b>${rows.filter(r=>r.top).reduce((a,r)=>a+r.pct,0)}%</b>。いちばん大きいのは ${esc(rows[0].S.n)}`):'お金のかかる品目はありません';
+  document.getElementById('costbars').innerHTML=rows.map(r=>`<div class="cb${r.top?' top':''}">${icon('i-'+r.S.i,acol(r.S.a))}<span class="nm2">${esc(r.S.n)}<small>1${r.pu} ${yen(r.S.price)}円 × 月${r.per.toFixed(1)}${r.pu}</small></span><span class="v">${yen(r.mo)}円<small>${r.pct}%</small></span><span class="tr"><i style="width:${Math.max(2,r.mo/mx*100)}%"></i></span></div>`).join('');
+  let buy=0;
+  const st=active().map(it=>{const R=RES[it.id],S=R.S;if(!R.plan||S.kind!=='交換')return'';const sd=R.sd||0,mu0=R.plan.days,T=182*(R.months?R.months.length/12:1),mu=T/mu0,v=T*sd**2/mu0**3,nb=Math.max(1,Math.ceil(mu+1.2816*Math.sqrt(v))),pk=packOf(it),u=PU(it);
+    const packs=pk&&pk.q>1?Math.ceil(nb/pk.q):null;buy+=pk?(packs?packs*pk.p:nb*S.price):0;
+    return`<li>${icon('i-'+S.i,acol(S.a))}<span>${esc(S.n)}</span><span class="q"><b>${packs?packs+'パック':nb+u}</b><small>${packs?`必要${nb}${u}・`:''}平均${mu.toFixed(1)}${u}使う</small></span></li>`}).join('');
+  document.getElementById('stock').innerHTML=st||'<li><span></span><span>対象なし</span></li>';
+  document.getElementById('stock-sum').innerHTML=buy?`まとめて買うと 約<b>${yen(buy)}円</b>`:'';
+}
+
+/* 品目カード */
+const gLink=R=>R.plan?'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(`[${R.S.kind}] ${R.S.n}`)+'&dates='+f8(R.first)+'/'+f8(addD(R.first,1))+'&recur='+encodeURIComponent('RRULE:'+rr(R))+'&details='+encodeURIComponent(R.plan.txt+'(交換どきメーターの予報)'):null;
+function cardHTML(it){
+  const S=spec(it),pk=packOf(it),pu=PU(it);
+  const modH=S.mod?`<div class="ctl"><div class="lb">${S.mod.label}</div><div class="seg" data-f="mod">${S.mod.opts.map((o,i)=>`<button type="button" data-v="${i}" aria-pressed="${i===it.mod}">${o[0]}</button>`).join('')}</div></div>`:'';
+  const ownH=S.own?`<div class="ctl"><label for="r-${it.id}">${S.own.l}<output id="o-${it.id}">${it.rate}${S.own.u}</output></label><input type="range" id="r-${it.id}" min="${S.own.min}" max="${S.own.max}" step="${S.own.step}" value="${it.rate}"></div>`:'';
+  const priceH=pk?`<div class="ctl"><label for="pp-${it.id}">値段(仮・まとめ買いの値段でOK)<output id="po-${it.id}">1${pu} ${yen(S.price)}円</output></label><div class="pk"><input type="number" id="pp-${it.id}" data-pf="p" min="0" step="10" value="${pk.p}" aria-label="パックの値段"><span>円で</span><input type="number" id="pq-${it.id}" data-pf="q" min="1" step="1" value="${pk.q}" aria-label="入り数"><span>${pu}入り</span></div></div>`:'';
+  const k=S.kind==='交換';
+  return`<details class="card" id="c-${it.id}" data-id="${it.id}"><summary></summary><div class="inner">
+    <div class="col">
+      <div class="ctl"><label for="l-${it.id}">前回やった日</label><input type="date" id="l-${it.id}" data-f="last" value="${it.last}" max="${ymd(today())}"></div>
+      ${ownH}${modH}${priceH}
+      <p class="src">根拠:${esc(S.basis)}<br>仮定:${esc(S.assume)}</p>
+      <div class="acts"><a class="btn gc" target="_blank" rel="noopener noreferrer">この品目だけGoogleカレンダーで開く</a><button type="button" data-a="off">${it.key==='custom'?'削除':'うちにはない(外す)'}</button></div>
+    </div>
+    <div class="col"><div class="fig"></div><p class="src">時期の分布(2000回)。灰色はもう過ぎた分、赤線が今日。</p><p class="calc"></p>
+      <div class="rec"><p><b>記録(任意)</b> やった日に押すと前回の日が今日になり、状態から予報を補正します。カレンダーは入れ直さなくても続きます。</p>
+      <div class="row"><button type="button" data-st="0">${k?'まだ使えた':'まだきれいだった'}</button><button type="button" data-st="1">ちょうどよかった</button><button type="button" data-st="2">${k?'もう限界だった':'かなり汚れていた'}</button></div><p class="src kinfo"></p></div>
+    </div></div></details>`;
+}
+function calcText(R){
+  const S=R.S,P=R.P,cap=R.sim.cap,sf=R.sim.sf,pl=R.plan;
+  const sfl=`安全率 <b>×${sf.toFixed(2)}</b>${S.hyg&&ST.sf<HYG_MIN?'(衛生系なので0.85より下げない)':''}`;
+  if(!pl)return'使う量が0なので、使った量による時期は来ません。';
+  if(S.timeOnly)return`期間だけで決まる品目。目安 ${cap}日 ÷ ${sfl} = ${(cap/sf).toFixed(0)}日 → カレンダーは <b>${pl.txt}</b>`;
+  const B=S.B0*R.sim.m*P.k,pd=R.sim.perDay||S.use(ST.prof,R.it,true);
+  return`目安 <b>${S.B0}${S.unit}</b> × 使い方 ×${R.sim.m} × 個人補正 ×${P.k.toFixed(2)} = <b>${B.toFixed(0)}${S.unit}</b>(個体差 ±${Math.round(S.cvB*100)}%)<br>使うペース <b>${pd.toFixed(2)}${S.unit}/日</b> → 量で決まる寿命は平均 約${(B/pd).toFixed(0)}日${cap?`、期間の上限 <b>${cap}日</b>`:''}<br>早いほう ÷ ${sfl}<br>2000回の平均 <b>${R.mean.toFixed(1)}日</b> → カレンダーは <b>${pl.txt}</b>`;
+}
+function histSVG(R,el){
+  const W=el.clientWidth||320,H=el.clientHeight||130,m={l:8,r:8,t:14,b:22};
+  const fin=[...R.L].filter(Number.isFinite);if(!fin.length){el.innerHTML='';return}
+  const xmax=Math.max(fin[Math.floor(fin.length*.99)]*1.08,R.a+3,8),bins=40,bw=xmax/bins,c=new Array(bins).fill(0);
+  fin.forEach(x=>{c[Math.min(bins-1,Math.floor(x/bw))]++});const cm=Math.max(...c,1),X=v=>m.l+v/xmax*(W-m.l-m.r),Hh=H-m.t-m.b,col=acol(R.S.a);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="時期の分布">`;
+  c.forEach((v,i)=>{const h=v/cm*Hh,x0=i*bw;s+=`<rect x="${X(x0)+.5}" y="${m.t+Hh-h}" width="${Math.max(1,X(bw)-m.l-1)}" height="${h}" fill="${x0+bw<=R.a?'#c9ced4':col}" rx="1"/>`});
+  s+=`<line x1="${X(R.a)}" x2="${X(R.a)}" y1="${m.t-4}" y2="${H-m.b}" stroke="var(--p4)" stroke-width="2"/><text x="${Math.min(X(R.a)+4,W-36)}" y="${m.t+4}" font-size="12" fill="var(--p4)" style="paint-order:stroke;stroke:#fff;stroke-width:3px">今日</text>`;
+  [0,xmax/2,xmax].forEach((v,i)=>{s+=`<text x="${X(v)}" y="${H-5}" font-size="12" fill="var(--sub)" text-anchor="${['start','middle','end'][i]}">${Math.round(v)}日</text>`});
+  el.innerHTML=s+'</svg>';
+}
+function updateCard(it){
+  const R=RES[it.id],el=document.getElementById('c-'+it.id);if(!el||!R)return;const S=R.S;
+  const ch=[];
+  if(S.src)ch.push(`<span class="chip${S.src==='sell'?' w':''}">根拠:${SRCL[S.src]}</span>`);
+  if(R.idealPlan&&R.idealPlan.txt!==R.plan.txt)ch.push(`<span class="chip">推奨なら${R.idealPlan.txt}</span>`);
+  if(S.hyg)ch.push('<span class="chip h">衛生系</span>');
+  if(S.move)ch.push('<span class="chip r">退去時の費用に関係</span>');
+  if(R.capBound&&!S.timeOnly)ch.push('<span class="chip w">回数より期間の上限で決まる</span>');
+  if(R.P.n)ch.push(`<span class="chip k">あなた補正 ×${R.P.k.toFixed(2)}</span>`);
+  if(R.assumed)ch.push('<span class="chip">予定どおりやった前提</span>');
+  if(S.season&&R.first){const mo=R.first.getMonth()+1;if(mo>=6&&mo<=9)ch.push('<span class="chip w">梅雨入り前(5月下旬)に前倒しがおすすめ</span>')}
+  el.querySelector('summary').innerHTML=`${tile('i-'+S.i,S.a)}<div><div class="nm">${esc(S.n)}<span class="kind">${S.kind}</span></div><div class="est">${R.plan?`<b>${R.plan.txt}</b>`:'今は使っていない'}${S.own?`・${it.rate}${S.own.u}`:''}${S.mod&&S.mod.type!=='cap'?`・${S.mod.opts[it.mod][0]}`:''}</div><div class="chips">${ch.join('')}</div></div><div class="nx">次回<b>${R.first?mdw(R.first):'—'}</b></div>`;
+  const a=el.querySelector('.gc'),u=gLink(R);if(u){a.href=u;a.hidden=false}else a.hidden=true;
+  if(el.open){histSVG(R,el.querySelector('.fig'));el.querySelector('.calc').innerHTML=calcText(R);
+    el.querySelector('.kinfo').textContent=R.P.n?`${R.P.n}回の記録から、寿命の目安を ×${R.P.k.toFixed(2)} に補正中(不確かさ ±${(R.P.sd*100).toFixed(0)}%)。`:'まだ記録はありません(目安どおり ×1.00)。'}
+}
+const areasEl=document.getElementById('areas');
+function buildCards(){
+  const by={};active().forEach(it=>{(by[spec(it).a]=by[spec(it).a]||[]).push(it)});
+  areasEl.innerHTML=AREAS.filter(([a])=>by[a]).map(([a,n])=>`<div class="area"><h3>${tile('a-'+a,a)}${n}<small>${by[a].length}品目</small></h3><div class="cards">${by[a].map(cardHTML).join('')}</div></div>`).join('')||'<p class="hint">品目がありません。</p>';
+}
+function ownList(){
+  const tg=k=>`<button type="button" class="tg" data-k="${k}" aria-pressed="${!ST.off.includes(k)}">${icon('i-'+CAT[k].i,acol(CAT[k].a))}${CAT[k].n}</button>`;
+  const rows=AREAS.filter(([a])=>a!=='cus'&&a!=='move').map(([a,n])=>`<div class="row"><div class="al">${tile('a-'+a,a,1)}${n}</div><div class="pills">${ORDER.filter(k=>CAT[k].a===a).map(tg).join('')}</div></div>`).join('');
+  const mob=(g,lab,ic)=>`<button type="button" class="tg mob" data-mob="${g}" aria-pressed="${!!ST.mob[g]}">${icon(ic,acol('move'))}${lab}</button>`+(ST.mob[g]?ORDER.filter(k=>CAT[k].grp===g).map(tg).join(''):'');
+  document.getElementById('own').innerHTML=rows+`<div class="row"><div class="al">${tile('a-move','move',1)}移動</div><div class="pills">${mob('bike','自転車を使う','i-bike')}${mob('car','車を使う','a-move')}</div></div>`;
+}
+function koyomi(){
+  const t=today(),end=addD(t,120),all=groups().filter(g=>!g.review),wk=all.filter(g=>g.plan.f==='WEEKLY'&&g.plan.n===1),gs=all.filter(g=>!wk.includes(g)),by={};
+  const step=(d,g)=>{const x=new Date(d);if(g.plan.f==='DAILY')x.setDate(x.getDate()+g.plan.n);else if(g.plan.f==='WEEKLY')x.setDate(x.getDate()+7*g.plan.n);else if(g.plan.f==='MONTHLY')x.setMonth(x.getMonth()+g.plan.n);else x.setFullYear(x.getFullYear()+g.plan.n);return x};
+  gs.forEach(g=>{for(let d=new Date(g.first),i=0;d<=end&&i<200;d=step(d,g),i++){if(d<=t||(g.months&&!g.months.includes(d.getMonth()+1)))continue;const k=ymd(d);(by[k]=by[k]||[]);g.items.forEach(x=>{if(!by[k].includes(x))by[k].push(x)})}});
+  const days=Object.keys(by).sort().slice(0,4),chip=x=>`<span class="it">${icon('i-'+x.R.S.i,acol(x.R.S.a))}${esc(x.R.S.n)}</span>`,wkItems=wk.flatMap(g=>g.items);
+  const wkRow=wkItems.length?`<li class="wk"><div class="dt mincho"><b style="font-size:17px">毎週</b><span>${ST.o.wd!==''?WD[+ST.o.wd]+'曜':''}</span></div><div class="its">${wkItems.map(chip).join('')}</div></li>`:'';
+  document.getElementById('koyomi').innerHTML=wkRow+(days.length?days.map(k=>{const d=parse(k),n=dd(d,t),we=d.getDay()===0?' sun':d.getDay()===6?' sat':'';
+    return`<li><div class="dt mincho${we}"><b>${d.getDate()}</b><span>${d.getMonth()+1}月・${WD[d.getDay()]}</span></div><div class="its">${by[k].slice(0,3).map(chip).join('')}${by[k].length>3?`<span class="it more">ほか${by[k].length-3}</span>`:''}<span class="rel">${n===1?'あした':`あと${n}日`}</span></div></li>`}).join(''):'');
+  document.getElementById('k-sum').innerHTML=`<div><b>${groups().length}</b>件</div><div><b>${document.getElementById('monthly').textContent}</b>円/月</div>`;
+  document.getElementById('k-note').innerHTML='<a href="#o-wd">曜日を変える</a>';
+}
+function refreshAll(){active().forEach(updateCard);plan();board();overview();money();koyomi()}
+function rebuild(){recompute();buildCards();refreshAll()}
+
+areasEl.addEventListener('input',e=>{
+  const c=e.target.closest('.card');if(!c)return;const it=ST.items.find(x=>x.id==c.dataset.id);
+  if(e.target.type==='range'){it.rate=+e.target.value;document.getElementById('o-'+it.id).textContent=it.rate+spec(it).own.u}
+  else if(e.target.dataset.pf){const pk=Object.assign({},packOf(it));pk[e.target.dataset.pf]=e.target.dataset.pf==='q'?Math.max(1,Math.round(+e.target.value||1)):Math.max(0,+e.target.value||0);it.pack=pk;document.getElementById('po-'+it.id).textContent=`1${PU(it)} ${yen(pk.p/pk.q)}円`}
+  else if(e.target.dataset.f==='last'){if(!okDate(e.target.value))return;it.last=e.target.value}
+  else return;
+  RES[it.id]=analyze(it);refreshAll();save();
+});
+areasEl.addEventListener('toggle',e=>{const c=e.target.closest('.card');if(c&&c.open)updateCard(ST.items.find(x=>x.id==c.dataset.id))},true);
+let undo=null,tm=null;
+function toast(msg,prev){undo=prev;document.getElementById('tmsg').textContent=msg;document.getElementById('undo').hidden=!prev;const t=document.getElementById('toast');t.hidden=false;clearTimeout(tm);tm=setTimeout(()=>{t.hidden=true;undo=null},6000)}
+const snap=()=>JSON.parse(JSON.stringify(ST));
+function record(it,st){const prev=snap(),iv=dd(today(),parse(it.last)),S=spec(it);
+  if(iv>0&&!S.timeOnly&&S.use(ST.prof,it)>0){const cap=capOf(it,S);if(!(cap&&iv>=cap))it.hist=[{d:ymd(today()),iv,st,base:meanOf(simulate(it,1,1).L)},...(it.hist||[])].slice(0,12)}
+  it.last=ymd(today());save();const open=document.getElementById('c-'+it.id).open;rebuild();if(open)document.getElementById('c-'+it.id).open=true;toast(`「${S.n}」を${verb(S)}ことにしました`,prev)}
+areasEl.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const c=b.closest('.card');if(!c)return;const it=ST.items.find(x=>x.id==c.dataset.id);
+  if(b.parentElement.dataset.f==='mod'){it.mod=+b.dataset.v;b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));RES[it.id]=analyze(it);refreshAll();save();return}
+  if(b.dataset.st!==undefined){record(it,+b.dataset.st);return}
+  if(b.dataset.a==='off'){const prev=snap();if(it.key==='custom')ST.items=ST.items.filter(x=>x!==it);else ST.off.push(it.key);save();ownList();rebuild();toast(`「${spec(it).n}」を外しました`,prev)}
+});
+document.getElementById('own').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const prev=snap();if(b.dataset.mob){const g=b.dataset.mob;ST.mob[g]=!ST.mob[g];save();ownList();rebuild();toast(ST.mob[g]?'移動の品目を追加しました':'移動の品目を外しました',prev);return}const k=b.dataset.k;if(!k)return;if(ST.off.includes(k))ST.off=ST.off.filter(x=>x!==k);else ST.off.push(k);save();ownList();rebuild();toast(ST.off.includes(k)?`「${CAT[k].n}」を外しました`:`「${CAT[k].n}」を戻しました`,prev)});
+document.getElementById('undo').addEventListener('click',()=>{if(undo){ST=undo;undo=null;save();initUI();rebuild()}document.getElementById('toast').hidden=true});
+document.getElementById('a-area').innerHTML=AREAS.map(([a,n])=>`<option value="${a}">${n}</option>`).join('');
+document.getElementById('a-area').value='cus';
+document.getElementById('addform').addEventListener('submit',e=>{
+  e.preventDefault();const n=document.getElementById('a-name').value.trim();if(!n){document.getElementById('a-name').focus();return}
+  const prev=snap(),cap=+document.getElementById('a-cap').value;
+  ST.items.push({id:1000+Math.floor(Math.random()*1e6),key:'custom',custom:{name:n.slice(0,20),area:AREAS.some(a=>a[0]===document.getElementById('a-area').value)?document.getElementById('a-area').value:'cus',B0:Math.max(1,+document.getElementById('a-b').value||30),cap:cap>0?cap:null},rate:7,mod:0,last:ymd(today()),hist:[]});
+  save();rebuild();toast('追加しました。品目の詳細で使う回数を設定できます',prev);document.getElementById('a-name').value='';
+});
+document.getElementById('reset').addEventListener('click',()=>{const prev=snap();ST=freshState();save();initUI();rebuild();toast('最初の状態に戻しました',prev)});
+document.getElementById('srcs').textContent='目安の出典:歯ブラシ…日本歯科医師会・東京都保健医療局、米国歯科医師会/台所スポンジ…Cardinale et al., Scientific Reports 7, 5791 (2017)/排水口…住宅設備メーカーのお手入れ記事/冷蔵庫・洗濯槽…パナソニック/浄水カートリッジ…ブリタ マクストラプラスの表示/トイレ…TOTO/防カビくん煙剤…ライオン/シーツ・枕カバー…西川、大塚製薬/マットレス…アイリスオーヤマ/バスタオル…タオルの実態調査(KBツヅキ)/エアコン…シャープ/自転車…乗りものニュース、愛知県警察/車…日産、トヨタの取扱説明書、シトロエン/カーテン…ニトリ/除湿剤…除湿剤の比較記事(LDK)/火災警報器のお知らせ機能…パナソニック/台所・浴室・トイレの実態…製品評価技術基盤機構「暴露係数ハンドブック」/スポンジの実態…主婦向けアンケート(SHUFUFU)、500人調査(All About)/シーツ・枕カバーの実態…アットホーム調査(2015年、1,457人)/世帯人数…2020年国勢調査/退去時の負担…国土交通省「原状回復をめぐるトラブルとガイドライン」/封水…東京都保健医療局。回数への換算・生活の設定の初期値・係数・値段には仮定を含みます。';
+function initUI(){basisUI();PROF.forEach(profOut);sfUI();ownList();
+  O.alarm.checked=!!ST.o.alarm;O.review.checked=!!ST.o.review;O.wd.value=ST.o.wd||'';O.follow.checked=!!ST.o.follow;O.merge.checked=!!ST.o.merge;setTab(ST.o.tab||(innerWidth<700?'phone':'pc'))}
+/* 日付が変わったら計算し直す */
+let dayKey=ymd(today());
+const checkDay=()=>{const k=ymd(today());if(k!==dayKey){dayKey=k;rebuild()}};
+setInterval(checkDay,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDay()});
+const ro=new ResizeObserver(()=>{active().forEach(it=>{const el=document.getElementById('c-'+it.id);if(el&&el.open&&RES[it.id])histSVG(RES[it.id],el.querySelector('.fig'))})});
+ro.observe(areasEl);
+initUI();rebuild();
+}
+</script>
+</body>
+</html>
